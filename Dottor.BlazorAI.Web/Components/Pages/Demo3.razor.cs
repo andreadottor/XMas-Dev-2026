@@ -77,17 +77,18 @@ public partial class Demo3
 
     private void Apply(PipelineUpdate update)
     {
-        var index = _updates.FindIndex(x => x.Step == update.Step);
-        if (index < 0) 
-            _updates.Add(update); 
-        else 
-            _updates[index] = update;
+        update.ApplyTo(_updates);
+        if (update.Activity is not null)
+        {
+            return;
+        }
 
         _summary          = update.Summary ?? _summary;
         _category         = update.Category ?? _category;
         _imagePrompt      = update.ImagePrompt ?? _imagePrompt;
         _imageAvailable   |= update.ImageAvailable;
-        _approvalPending  = update.Status == PipelineUpdateStatus.WaitingForApproval;
+        if (update.Step == "Approval" || update.Status is PipelineUpdateStatus.Failed or PipelineUpdateStatus.Cancelled)
+            _approvalPending = update.Status == PipelineUpdateStatus.WaitingForApproval;
         
         if (update.Status == PipelineUpdateStatus.Failed) 
             _error = update.Message;

@@ -34,7 +34,7 @@
             <h2>Eventi della pipeline</h2>
             @if (CurrentStep is not null)
             {
-                <div class="ops-current-phase">Fase corrente: <strong>@StepName(CurrentStep.Step)</strong></div>
+                <div class="ops-current-phase">Fase corrente: <strong>@UpdateName(CurrentStep)</strong></div>
             }
             @if (Updates.Count == 0)
             {
@@ -45,13 +45,13 @@
                 <ol class="ops-timeline">
                     @foreach (var update in Updates)
                     {
-                        <li @key="update.Step" class="ops-step @StepClass(update.Status) @(ReferenceEquals(update, CurrentStep) ? "is-current" : null)">
+                        <li @key="(update.Step, update.Activity?.CallId)" class="ops-step @StepClass(update.Status) @(ReferenceEquals(update, CurrentStep) ? "is-current" : null)">
                             <span class="ops-step-icon" aria-hidden="true">@Icon(update.Status)</span>
                             <span class="ops-step-name">
-                                @StepName(update.Step)
-                                @if (!string.IsNullOrWhiteSpace(update.Message) && update.Status == PipelineUpdateStatus.Failed)
+                                @UpdateName(update)
+                                @if ((update.Activity?.Result ?? update.Message) is { } message)
                                 {
-                                    <span class="ops-step-message">@update.Message</span>
+                                    <span class="ops-step-message">@message</span>
                                 }
                             </span>
                             <StatusBadge Label="@StatusName(update.Status)" Tone="@Tone(update.Status)" />
@@ -95,6 +95,28 @@
                     <div>
                         <div class="ops-fact-label">Riassunto</div>
                         <div class="ops-fact-value preserve-lines">@Summary</div>
+                    </div>
+                }
+                @if (Updates.LastOrDefault(update => update.RequestedGifts is not null)?.RequestedGifts is { Length: > 0 } gifts)
+                {
+                    <div>
+                        <div class="ops-fact-label">Regali richiesti</div>
+                        <ul class="mb-0 ps-3">
+                            @foreach (var gift in gifts)
+                            {
+                                <li>
+                                    @gift.RequestedGift
+                                    @if (gift.Alternative is not null)
+                                    {
+                                        <span class="ops-step-message">Alternativa disponibile · @gift.Alternative</span>
+                                    }
+                                    else if (gift.AvailableToy is not null)
+                                    {
+                                        <span class="ops-step-message">Disponibile · @gift.AvailableToy</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
                     </div>
                 }
                 @if (ImageAvailable && DocumentId is not null)

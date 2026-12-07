@@ -1,4 +1,5 @@
 using Dottor.BlazorAI.Web;
+using Dottor.BlazorAI.Web.Agents;
 using Dottor.BlazorAI.Web.Background;
 using Dottor.BlazorAI.Web.Components;
 using Dottor.BlazorAI.Web.Data;
@@ -33,6 +34,9 @@ var openAI = new OpenAIClient(
 
 builder.Services.AddSingleton<IChatClient>(openAI.GetChatClient(model).AsIChatClient());
 builder.Services.AddSingleton<ChatService>();
+builder.Services.AddSingleton<ToyCatalog>();
+builder.Services.AddSingleton<LetterAnalysisAgent>();
+builder.Services.AddSingleton<IllustratorAgent>();
 builder.Services.AddSingleton<DocumentService>();
 builder.Services.AddSingleton<DocumentTextExtractor>();
 builder.Services.AddSingleton<DocumentImageGenerator>();
@@ -86,6 +90,13 @@ await using (var scope = app.Services.CreateAsyncScope())
     var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>();
     await using var db = await dbFactory.CreateDbContextAsync();
     await db.Database.EnsureCreatedAsync();
+    // Update the existing demo volume without rebuilding its document table.
+    await db.Database.ExecuteSqlRawAsync("""
+        IF COL_LENGTH(N'dbo.Documents', N'RequestedGifts') IS NULL
+            ALTER TABLE [dbo].[Documents] ADD [RequestedGifts] nvarchar(max) NULL;
+        IF COL_LENGTH(N'dbo.Documents', N'AgentActivities') IS NULL
+            ALTER TABLE [dbo].[Documents] ADD [AgentActivities] nvarchar(max) NULL;
+        """);
 }
 
 app.Run();

@@ -109,20 +109,31 @@ public partial class Demo4
     {
         try
         {
-            await foreach (var update in Jobs.WatchAsync(id, cancellationToken))
+            async Task<bool> RestoreAfterSubscribeAsync(CancellationToken ct)
+            {
+                var snapshot = await Documents.GetAsync(id, ct);
+                if (snapshot is null || ct.IsCancellationRequested)
+                {
+                    return false;
+                }
+
+                await InvokeAsync(() => RestoreFromDatabase(snapshot));
+                return IsActiveStatus(snapshot.Status);
+            }
+
+            await foreach (var update in Jobs.WatchAsync(id, RestoreAfterSubscribeAsync, cancellationToken))
             {
                 await InvokeAsync(() =>
                 {
-                    Apply(update);
-                    StateHasChanged();
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        Apply(update);
+                        StateHasChanged();
+                    }
                 });
             }
 
-            var document = await Documents.GetAsync(id, CancellationToken.None);
-            if (document is not null)
-            {
-                await InvokeAsync(() => RestoreFromDatabase(document));
-            }
+            await RestoreAfterSubscribeAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -130,14 +141,18 @@ public partial class Demo4
         }
         catch (Exception ex)
         {
-            await InvokeAsync(() => _error = ex.Message);
+            if (!cancellationToken.IsCancellationRequested)
+                await InvokeAsync(() => _error = ex.Message);
         }
         finally
         {
             await InvokeAsync(() =>
             {
-                _isListening = false;
-                StateHasChanged();
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    _isListening = false;
+                    StateHasChanged();
+                }
             });
         }
     }
@@ -152,7 +167,7 @@ public partial class Demo4
         _category = document.Category;
         _imagePrompt = document.ApprovedImagePrompt ?? document.GeneratedImagePrompt;
         _imageAvailable = document.GeneratedImage is not null;
-        _approvalPending = document.ApprovalStatus == ApprovalStatus.Pending;
+        _approvalPending = document.Status == DocumentStatus.WaitingForApproval;
         _error = document.ErrorMessage;
 
         AddRestored("Upload", PipelineUpdateStatus.Completed, "PDF salvato nel database");
@@ -160,16 +175,21 @@ public partial class Demo4
         if (document.ExtractedText is not null) 
             AddRestored("ExtractText", PipelineUpdateStatus.Completed);
 
-        if (document.Summary is not null) 
-            AddRestored("Summary", PipelineUpdateStatus.Completed, summary: document.Summary);
-        
-        if (document.Category is not null) 
-            AddRestored("Category", PipelineUpdateStatus.Completed, category: document.Category);
+        if (document.Summary is not null || document.Category is not null)
+        {
+            _updates.Add(new("LetterAnalysis", PipelineUpdateStatus.Completed,
+                Summary: document.Summary, Category: document.Category, RequestedGifts: document.RequestedGifts));
+        }
+
+        foreach (var activity in document.AgentActivities ?? [])
+        {
+            _updates.Add(PipelineUpdate.ForActivity(activity));
+        }
         
         if (document.GeneratedImagePrompt is not null)
             AddRestored("ImagePrompt", PipelineUpdateStatus.Completed, imagePrompt: document.GeneratedImagePrompt);
 
-        if (document.ApprovalStatus == ApprovalStatus.Pending)
+        if (_approvalPending)
             AddRestored("Approval", PipelineUpdateStatus.WaitingForApproval, imagePrompt: document.GeneratedImagePrompt);
         else if (document.ApprovalStatus == ApprovalStatus.Approved)
             AddRestored("Approval", PipelineUpdateStatus.Completed, imagePrompt: document.ApprovedImagePrompt);
@@ -203,17 +223,18 @@ public partial class Demo4
 
     private void Apply(PipelineUpdate update)
     {
-        var index = _updates.FindIndex(x => x.Step == update.Step);
-        if (index < 0) 
-            _updates.Add(update); 
-        else 
-            _updates[index] = update;
+        update.ApplyTo(_updates);
+        if (update.Activity is not null)
+        {
+            return;
+        }
 
         _summary         = update.Summary ?? _summary;
         _category        = update.Category ?? _category;
         _imagePrompt     = update.ImagePrompt ?? _imagePrompt;
         _imageAvailable |= update.ImageAvailable;
-        _approvalPending = update.Status == PipelineUpdateStatus.WaitingForApproval;
+        if (update.Step == "Approval" || update.Status is PipelineUpdateStatus.Failed or PipelineUpdateStatus.Cancelled)
+            _approvalPending = update.Status == PipelineUpdateStatus.WaitingForApproval;
 
         _persistentStatus = update switch
         {
