@@ -49,8 +49,8 @@ Codice da mostrare (IAsyncEnumerable / await foreach):
 
 Titolo pagina: **Demo 3 · Pipeline dello smistamento**
 Input: un PDF = **lettera** per Babbo Natale (esempi: `lettera-logistica-polo-nord.pdf`,
-`lettera-sofia-venezia.pdf`). Ogni scheda della timeline corrisponde a un
-`PipelineUpdate.Step` reale (executor id del workflow).
+`lettera-sofia-venezia.pdf`). Le schede delle fasi seguono `PipelineUpdate.Step`. Le schede delle
+chiamate al catalogo usano l'ID di `PipelineUpdate.Activity`, per mostrare anche ricerche ripetute.
 
 ### Fasi (schede della timeline)
 
@@ -58,26 +58,27 @@ Input: un PDF = **lettera** per Babbo Natale (esempi: `lettera-logistica-polo-no
 |---|---|---|---|
 | 1 | **Lettera ricevuta** | `Upload` | `yield return` iniziale di `ProcessAsync` |
 | 2 | **Lettura** | `ExtractText` | executor `ExtractText` (PdfPig) |
-| 3 | **Riassunto** | `Summary` | executor `Summary` (LLM) |
-| 4 | **Smistamento** | `Category` | executor `Category` (LLM) |
-| 5 | **Proposta immagine** | `ImagePrompt` | executor `ImagePrompt` (LLM) |
-| 6 | **Approvazione di Babbo Natale** | `Approval` | `RequestInfoEvent` su `RequestPort` `ImageApproval` → poi executor `Approval` |
-| 7a | **Immagine** | `Image` | executor `Image` (solo se approvato) |
-| 7b | **Immagine rifiutata** | `Rejected` | executor `Rejected` (solo se rifiutato) |
-| 8 | **Pipeline completata** | `Complete` | executor `Complete` |
+| 3 | **Smistamento** | `LetterAnalysis` | `LetterAnalysisAgent` produce riassunto, categoria e regali |
+| 3a | **Ricerca nel catalogo** | `LetterAnalysis` + attività | `SearchToyCatalog`, una scheda per chiamata |
+| 3b | **Verifica disponibilità** | `LetterAnalysis` + attività | `CheckToyAvailability`, una scheda per chiamata |
+| 4 | **Illustrazione** | `ImagePrompt` | `IllustratorAgent` propone il prompt a partire dallo smistamento |
+| 5 | **Approvazione di Babbo Natale** | `Approval` | `RequestInfoEvent` su `RequestPort` `ImageApproval` → poi executor `Approval` |
+| 6a | **Immagine** | `Image` | executor `Image` (solo se approvato) |
+| 6b | **Immagine rifiutata** | `Rejected` | executor `Rejected` (solo se rifiutato) |
+| 7 | **Pipeline completata** | `Complete` | executor `Complete` |
 | – | **Pipeline** (riga di errore/annullamento) | `Pipeline` | `WorkflowErrorEvent` / cancellazione |
 
 ### Stato di ogni scheda (`PipelineUpdateStatus`)
 
-| Etichetta UI | Enum | Evento MAF da cui nasce |
+| Etichetta UI | Enum | Origine |
 |---|---|---|
 | **In corso** | `Started` | `ExecutorInvokedEvent` |
-| **Fatto** | `Completed` | `ExecutorCompletedEvent` |
+| **Fatto** | `Completed` | `ExecutorCompletedEvent` o risultato del tool |
 | **In attesa di approvazione** | `WaitingForApproval` | `RequestInfoEvent` |
 | **Rifiutato** | `Rejected` | `ExecutorCompletedEvent` con `IsApproved == false` |
 | **Annullato** | `Cancelled` | `OperationCanceledException` |
 | **Errore** | `Failed` | `ExecutorFailedEvent` / `WorkflowErrorEvent` |
-| (non usato) | `Progress` | nessun produttore nel codice attuale |
+| **In corso** | `Progress` | ingresso nella funzione del tool |
 
 ### Stato finale della pipeline (riquadro "Esito")
 
@@ -94,14 +95,24 @@ Input: un PDF = **lettera** per Babbo Natale (esempi: `lettera-logistica-polo-no
 Scheda **"Approvazione di Babbo Natale"** con la proposta di prompt e tre comandi:
 **Approva** · **Modifica** (→ **Approva modifiche** / **Annulla modifica**) · **Rifiuta**.
 
-Codice da mostrare (eventi della pipeline):
-- `Pipeline/DocumentPipelineService.cs` riga 17 `public async IAsyncEnumerable<PipelineUpdate> ProcessAsync(...)`;
-  riga 23 `InProcessExecution.RunStreamingAsync`; riga 24 `run.WatchStreamAsync`;
-  riga 76 `RequestInfoEvent` (human-in-the-loop); riga 129 `SendResponseAsync`;
-  metodo `Map` (`ExecutorInvokedEvent` / `ExecutorCompletedEvent` / `ExecutorFailedEvent` → `PipelineUpdate`);
-  `BuildWorkflow` (grafo degli executor).
-- `Pipeline/PipelineUpdate.cs` (record + enum `PipelineUpdateStatus`).
-- `Components/Pages/Demo3.razor.cs` L54 (risposta approvazione L102) → `ProcessAsync`: `await foreach (var update in Pipeline.ProcessAsync(...))`.
+Il workflow precedente usava chiamate separate a `ChatService` per riassunto, categoria e prompt.
+Gli agenti ora svolgono questi compiti nel grafo di Microsoft Agent Framework. Il grafo definisce
+l'ordine dei passi e il ramo dopo l'approvazione. Lo smistatore decide l'ordine e gli argomenti
+delle chiamate, usando gli esiti per valutare eventuali alternative.
+
+File e metodi da mostrare
+
+- `Agents/LetterAnalysisAgent.cs` · `AnalyzeAsync` collega i tool con `AIFunctionFactory.Create`
+  e usa `RunAsync<LetterAnalysis>`. Mostrare dove ogni tool pubblica l'attività effettiva.
+- `Agents/IllustratorAgent.cs` · `CreatePromptAsync` passa il risultato tipizzato all'illustratore.
+- `Pipeline/DocumentPipelineService.cs` · `BuildWorkflow` definisce gli archi,
+  `RunWorkflowAsync` intercetta `RequestInfoEvent` e `RespondAsync` invia la decisione.
+  `ProduceUpdatesAsync` pubblica gli esiti dei tool mentre l'executor è ancora attivo.
+- `Components/Pages/Demo3.razor.cs` · `ProcessAsync` aggiorna la timeline con `await foreach`.
+
+Dal vivo, caricare la lettera di Sofia, attendere l'esito del telescopio e osservare la ricerca
+di un'alternativa. Aprire la proposta dell'illustratore, modificare il prompt e approvare.
+Il [diagramma nel README](../README.md#come-funziona-lo-smistamento) mostra entrambi i rami.
 
 ## Demo 4 — `/demo4` e `/documents/{id}` — "Turno di notte" (background con `Channel<T>`)
 
@@ -128,11 +139,11 @@ Codice da mostrare (Channel<T>):
   riga 26 `Writer.WriteAsync`, riga 30 `Reader.ReadAllAsync`.
 - `Background/DocumentProcessingWorker.cs` riga 12 `: BackgroundService`, riga 19
   `await foreach (var request in queue.ReadAllAsync(stoppingToken))`, riga 64 `await foreach` sulla pipeline.
-- `Background/DocumentUpdateHub.cs` riga 22 `Channel.CreateUnbounded<PipelineUpdate>` (un channel per subscriber),
-  riga 33 `await foreach (... channel.Reader.ReadAllAsync(ct))`.
+- `Background/DocumentUpdateHub.cs` · `SubscribeAsync` registra il channel prima di leggere SQL,
+  così gli eventi emessi durante la lettura vengono accodati.
 - `Background/DocumentJobService.cs` `StartAsync` / `WatchAsync`.
-- `Components/Pages/Demo4.razor.cs` L83 `Jobs.StartAsync`, L112 → `WatchAsync` (`await foreach (var update in Jobs.WatchAsync(...))`)
-  e `RestoreFromDatabase`.
+- `Components/Pages/Demo4.razor.cs` · `WatchAsync` e `RestoreFromDatabase` mostrano il rientro
+  dal Registro consegne o dal link in Mailpit.
 
 ### Cosa si recupera uscendo e tornando alla pagina (stesso processo)
 
@@ -143,13 +154,14 @@ job è ancora attivo (`Uploaded`, `Processing`, `WaitingForApproval`, `Approved`
 | Stato | Recuperabile tornando alla pagina? |
 |---|---|
 | In coda (`Uploaded`) | Sì: stato da SQL, poi live updates quando il worker lo prende |
-| In elaborazione (`Processing`) | Sì: schede completate da SQL (testo, riassunto, categoria); la fase *In corso* riappare al prossimo evento live |
+| In elaborazione (`Processing`) | Sì: schede completate da SQL (testo, smistamento e attività del catalogo); la fase *In corso* si aggiorna con i prossimi eventi live |
 | In attesa di approvazione | Sì, **e si può approvare/rifiutare**: il `StreamingRun` è tenuto in memoria in `_pendingApprovals` |
 | Approvato | Sì: poi live updates fino a Completato |
 | Completato / Rifiutato / Annullato / Errore | Sì: tutto da SQL (riassunto, categoria, prompt, immagine) |
 
 Limiti (semantica in-memory voluta):
-- Gli eventi live **persi mentre si era fuori** non vengono ripetuti: il channel trasporta solo gli update successivi alla sottoscrizione.
+- Le attività dei tool e i risultati si rileggono da SQL. Il channel trasporta gli eventi prodotti
+  a partire dalla nuova sottoscrizione.
 - Il **Job ID** non è persistito: si vede solo nella sessione che ha avviato il job.
 - Dopo un **riavvio del processo**: i job `In coda` restano fermi (il `Channel<T>` è perso) e un job
   `In attesa di approvazione` non è più approvabile (il run MAF in memoria è perso).
