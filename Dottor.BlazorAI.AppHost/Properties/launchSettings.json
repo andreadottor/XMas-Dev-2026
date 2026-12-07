@@ -5,7 +5,7 @@
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
-      "applicationUrl": "https://dottor_blazorai.dev.localhost:17172;http://dottor_blazorai.dev.localhost:15133",
+      "applicationUrl": "https://dottor_blazorai.dev.localhost:18172;http://dottor_blazorai.dev.localhost:15133",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DOTNET_ENVIRONMENT": "Development",

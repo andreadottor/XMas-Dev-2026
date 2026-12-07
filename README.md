@@ -38,6 +38,15 @@ dotnet run --project Dottor.BlazorAI.AppHost
 # oppure: aspire run
 ```
 
+Da Visual Studio avvia `Dottor.BlazorAI.AppHost` con il profilo `https`. La dashboard è su
+https://dottor_blazorai.dev.localhost:18172 e la web app su https://localhost:7032.
+
+Se il browser mostra `ERR_CONNECTION_REFUSED` sulla dashboard, la porta potrebbe essere in un
+intervallo riservato da Windows (Hyper-V/WinNAT): il log DCP riporta `bind: An attempt was made
+to access a socket in a way forbidden by its access permissions`. Verifica con
+`netsh int ipv4 show excludedportrange protocol=tcp` e, se serve, cambia la porta in
+`Dottor.BlazorAI.AppHost/Properties/launchSettings.json`.
+
 ## Copione delle demo
 
 - **Demo 1 e 2** hanno lo stesso prompt precompilato e lo stesso spazio per il risultato:
