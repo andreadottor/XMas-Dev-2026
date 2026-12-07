@@ -1,0 +1,17 @@
+@* Shared by Demo 1 and Demo 2: same prompt, same layout, same result space. *@
+<section class="ops-card ops-card-gold">
+    <label for="prompt" class="form-label">Richiesta per l'ufficio logistica</label>
+    <textarea id="prompt" class="form-control" rows="3" value="@Prompt" @onchange="OnPromptChanged" disabled="@Disabled"></textarea>
+    <div class="ops-actions">
+        @Actions
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Prompt { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> PromptChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private Task OnPromptChanged(ChangeEventArgs args) => PromptChanged.InvokeAsync(args.Value?.ToString() ?? string.Empty);
+}

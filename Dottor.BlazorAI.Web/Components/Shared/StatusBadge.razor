@@ -1,0 +1,15 @@
+<span class="ops-status @ToneClass" role="status">@Label</span>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public StatusTone Tone { get; set; }
+
+    private string ToneClass => Tone switch
+    {
+        StatusTone.Active  => "tone-active",
+        StatusTone.Success => "tone-success",
+        StatusTone.Warning => "tone-warning",
+        StatusTone.Danger  => "tone-danger",
+        _                  => "tone-idle"
+    };
+}

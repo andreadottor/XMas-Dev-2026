@@ -1,0 +1,110 @@
+@using Dottor.BlazorAI.Web.Pipeline
+
+<div class="row g-3">
+    <div class="col-xl-7">
+        @if (ApprovalPending && !string.IsNullOrWhiteSpace(ImagePrompt))
+        {
+            <section class="ops-card ops-approval mb-3">
+                <h2><StatusBadge Label="In attesa di approvazione" Tone="StatusTone.Warning" /> Approvazione di Babbo Natale</h2>
+                <p class="ops-muted mb-2">Il workflow è fermo: senza una decisione umana l'immagine non viene generata.</p>
+                <label class="form-label fw-semibold" for="imagePrompt">Proposta immagine</label>
+                <div class="ops-approval-body">
+                    @if (_isEditingPrompt)
+                    {
+                        <textarea id="imagePrompt" class="form-control" rows="5" @bind="_editedPrompt" @bind:event="oninput" disabled="@ApprovalResponsePending"></textarea>
+                        <div class="ops-approval-commands">
+                            <button class="btn btn-ops-primary" @onclick="ApproveEditedAsync" disabled="@ApprovalResponsePending">Approva modifiche</button>
+                            <button class="btn btn-ops-outline" @onclick="CancelEditing" disabled="@ApprovalResponsePending">Annulla modifica</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div id="imagePrompt" class="ops-approval-prompt preserve-lines">@ImagePrompt</div>
+                        <div class="ops-approval-commands">
+                            <button class="btn btn-ops-primary" @onclick="ApproveAsync" disabled="@ApprovalResponsePending">Approva</button>
+                            <button class="btn btn-ops-outline" @onclick="BeginEditing" disabled="@ApprovalResponsePending">Modifica</button>
+                            <button class="btn btn-ops-danger" @onclick="RejectAsync" disabled="@ApprovalResponsePending">Rifiuta</button>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        <section class="ops-card">
+            <h2>Eventi della pipeline</h2>
+            @if (CurrentStep is not null)
+            {
+                <div class="ops-current-phase">Fase corrente: <strong>@StepName(CurrentStep.Step)</strong></div>
+            }
+            @if (Updates.Count == 0)
+            {
+                <p class="ops-muted mb-0">Nessun evento ricevuto.</p>
+            }
+            else
+            {
+                <ol class="ops-timeline">
+                    @foreach (var update in Updates)
+                    {
+                        <li @key="update.Step" class="ops-step @StepClass(update.Status) @(ReferenceEquals(update, CurrentStep) ? "is-current" : null)">
+                            <span class="ops-step-icon" aria-hidden="true">@Icon(update.Status)</span>
+                            <span class="ops-step-name">
+                                @StepName(update.Step)
+                                @if (!string.IsNullOrWhiteSpace(update.Message) && update.Status == PipelineUpdateStatus.Failed)
+                                {
+                                    <span class="ops-step-message">@update.Message</span>
+                                }
+                            </span>
+                            <StatusBadge Label="@StatusName(update.Status)" Tone="@Tone(update.Status)" />
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+
+    <div class="col-xl-5">
+        @if (DocumentId is not null)
+        {
+            <section class="ops-card ops-card-gold">
+                <div class="ops-result-header">
+                    <h2>Esito</h2>
+                    <StatusBadge Label="@(OutcomeLabel ?? Outcome.Label)" Tone="@(OutcomeLabel is null ? Outcome.Tone : OutcomeTone)" />
+                </div>
+                <div class="ops-fact-value"><strong>@FileName</strong></div>
+                @if (JobId is not null)
+                {
+                    <div class="ops-id">Job ID: @JobId</div>
+                }
+                <div class="ops-id">Document ID: @DocumentId</div>
+                <a class="btn btn-sm btn-ops-outline mt-2" href="@($"/documents/{DocumentId}/pdf")" target="_blank">Apri il dossier PDF</a>
+            </section>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Summary) || !string.IsNullOrWhiteSpace(Category) || (ImageAvailable && DocumentId is not null))
+        {
+            <section class="ops-card ops-facts">
+                @if (!string.IsNullOrWhiteSpace(Category))
+                {
+                    <div>
+                        <div class="ops-fact-label">Smistamento</div>
+                        <span class="ops-category">@Category</span>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Summary))
+                {
+                    <div>
+                        <div class="ops-fact-label">Riassunto</div>
+                        <div class="ops-fact-value preserve-lines">@Summary</div>
+                    </div>
+                }
+                @if (ImageAvailable && DocumentId is not null)
+                {
+                    <div>
+                        <div class="ops-fact-label">Immagine</div>
+                        <img class="generated-image" src="@($"/documents/{DocumentId}/image?v={ImageVersion}")" alt="Immagine generata dal dossier" />
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</div>

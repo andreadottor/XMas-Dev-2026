@@ -1,0 +1,27 @@
+<header class="ops-page-header">
+    <div>
+        <div class="ops-eyebrow">
+            <span>@Eyebrow</span>
+            @if (!string.IsNullOrWhiteSpace(Technique))
+            {
+                <span class="ops-tech">@Technique</span>
+            }
+        </div>
+        <h1>@Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            <p class="ops-subtitle">@Subtitle</p>
+        }
+    </div>
+    @ChildContent
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Eyebrow { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Technique { get; set; }
+
+    /// <summary>Optional content rendered on the right side of the header (usually a <see cref="StatusBadge"/>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

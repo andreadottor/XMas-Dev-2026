@@ -1,0 +1,16 @@
+<section class="ops-card mt-3">
+    <div class="ops-result-header">
+        <h2>@Title</h2>
+        <StatusBadge Label="@StatusLabel" Tone="StatusTone" />
+    </div>
+    <div class="ops-result-body">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string StatusLabel { get; set; } = string.Empty;
+    [Parameter] public StatusTone StatusTone { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

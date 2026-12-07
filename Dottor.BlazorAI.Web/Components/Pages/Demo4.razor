@@ -1,0 +1,65 @@
+@page "/demo4"
+@page "/documents/{Id:guid}"
+@implements IAsyncDisposable
+@using Dottor.BlazorAI.Web.Background
+@using Dottor.BlazorAI.Web.Data
+@using Dottor.BlazorAI.Web.Pipeline
+@using Dottor.BlazorAI.Web.Services
+@inject DocumentService Documents
+@inject DocumentJobService Jobs
+@inject NavigationManager Navigation
+
+<PageTitle>Demo 4 · Turno di notte</PageTitle>
+
+<DemoHeader Eyebrow="Demo 4" Technique="Channel<T> + BackgroundService" Title="Turno di notte"
+            Subtitle="La richiesta entra in coda e il lavoro continua anche se lasci la pagina.">
+    <StatusBadge Label="@(StatusName(_persistentStatus) ?? (_isStarting ? "Richiesta" : "Pronto"))" Tone="@ToneOf(_persistentStatus)" />
+</DemoHeader>
+
+<section class="ops-card mb-3">
+    <JobStepper Status="_persistentStatus" IsRequesting="_isStarting" />
+    @if (_documentId is not null && IsActiveStatus(_persistentStatus))
+    {
+        <div class="ops-note mt-3">
+            <StatusBadge Label="@(_isListening ? "Aggiornamenti live attivi" : "In ascolto…")" Tone="StatusTone.Active" />
+            Esci pure: vai al <a href="/documents">Registro consegne</a> e poi torna su
+            <a href="@($"/documents/{_documentId}")">questo job</a>. Lo stato viene ricostruito da SQL.
+        </div>
+    }
+</section>
+
+@if (_documentId is null)
+{
+    <section class="ops-card ops-card-gold mb-3">
+        <label class="form-label" for="pdf4">Affida un dossier al turno di notte (PDF, massimo 10 MB)</label>
+        <InputFile id="pdf4" class="form-control" OnChange="StartAsync" accept="application/pdf,.pdf" disabled="@(_isStarting || _isListening)" />
+        <div class="ops-muted mt-2">Esempio pronto: <a href="samples/dossier-consegne-polo-nord.pdf" download>dossier-consegne-polo-nord.pdf</a></div>
+    </section>
+}
+else if (!IsActiveStatus(_persistentStatus))
+{
+    <div class="ops-actions mb-3">
+        <a class="btn btn-ops-gold" href="/demo4">Nuova richiesta</a>
+        <a class="btn btn-ops-ghost" href="/documents">Registro consegne</a>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="ops-alert mb-3">@_error</div>
+}
+
+<PipelineResults DocumentId="_documentId"
+                 JobId="_jobId"
+                 FileName="@_fileName"
+                 OutcomeLabel="@StatusName(_persistentStatus)"
+                 OutcomeTone="ToneOf(_persistentStatus)"
+                 Updates="_updates"
+                 Summary="@_summary"
+                 Category="@_category"
+                 ImageAvailable="_imageAvailable"
+                 ImagePrompt="@_imagePrompt"
+                 ApprovalPending="_approvalPending"
+                 ApprovalResponsePending="_approvalResponsePending"
+                 OnApprove="ApproveAsync"
+                 OnReject="RejectAsync" />

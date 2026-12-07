@@ -1,0 +1,56 @@
+@using Dottor.BlazorAI.Web.Data
+
+<ol class="ops-stepper">
+    @for (var i = 0; i < Steps.Length; i++)
+    {
+        var index = i;
+        <li @key="index" class="@StepClass(index)">
+            <span class="ops-stepper-index">@(StepState(index) switch { "is-done" => "✓", "is-failed" => "✕", _ => (index + 1).ToString() })</span>
+            <span>@StepLabel(index)</span>
+        </li>
+    }
+</ol>
+
+@code {
+    private static readonly string[] Steps =
+        ["Richiesta", "In coda", "In elaborazione", "In attesa di approvazione", "Approvato", "Completato"];
+
+    /// <summary>Persistent job status read from SQL (or updated by the live events).</summary>
+    [Parameter] public DocumentStatus? Status { get; set; }
+
+    /// <summary>True while the request is being sent (before the job is queued).</summary>
+    [Parameter] public bool IsRequesting { get; set; }
+
+    private string StepLabel(int index) => (Status, index) switch
+    {
+        (DocumentStatus.Rejected, 4) => "Rifiutato",
+        (DocumentStatus.Cancelled, 2) => "Annullato",
+        (DocumentStatus.Failed, 2) => "Errore",
+        _ => Steps[index]
+    };
+
+    private string StepClass(int index) => StepState(index);
+
+    private string StepState(int index)
+    {
+        var current = Status switch
+        {
+            null => IsRequesting ? 0 : -1,
+            DocumentStatus.Uploaded => 1,
+            DocumentStatus.Processing => 2,
+            DocumentStatus.WaitingForApproval => 3,
+            DocumentStatus.Approved => 4,
+            _ => 6
+        };
+
+        return (Status, index) switch
+        {
+            (DocumentStatus.Rejected, 4) => "is-failed",
+            (DocumentStatus.Cancelled or DocumentStatus.Failed, 2) => "is-failed",
+            (DocumentStatus.Cancelled or DocumentStatus.Failed, > 2) => "is-skipped",
+            _ when index < current => "is-done",
+            _ when index == current => "is-current",
+            _ => string.Empty
+        };
+    }
+}

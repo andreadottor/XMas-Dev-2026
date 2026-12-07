@@ -1,0 +1,38 @@
+.ops-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+
+.ops-nav ::deep .ops-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .45rem .85rem;
+    border-radius: .7rem;
+    color: #e6ecfa;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1rem;
+    border: 2px solid transparent;
+}
+
+.ops-nav ::deep .ops-nav-link:hover {
+    border-color: rgba(242, 182, 48, .6);
+}
+
+.ops-nav ::deep .ops-nav-link.active {
+    background: var(--ops-gold);
+    color: var(--ops-ink);
+}
+
+.ops-nav ::deep .ops-nav-number {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--ops-red);
+    color: #fff;
+    font-size: .9rem;
+}

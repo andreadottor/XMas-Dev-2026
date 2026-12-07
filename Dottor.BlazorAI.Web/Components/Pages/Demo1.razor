@@ -1,0 +1,39 @@
+@page "/demo1"
+@inject Dottor.BlazorAI.Web.Services.ChatService Chat
+
+<PageTitle>Demo 1 · Piano completo</PageTitle>
+
+<DemoHeader Eyebrow="Demo 1" Technique="Task<T>" Title="Piano completo"
+            Subtitle="Babbo Natale aspetta: il piano compare solo quando il modello ha finito." />
+
+<PlanPromptPanel @bind-Prompt="_prompt" Disabled="_isLoading">
+    <Actions>
+        <button class="btn btn-ops-primary" @onclick="AskAsync" disabled="@(_isLoading || string.IsNullOrWhiteSpace(_prompt))">
+            Prepara il piano
+        </button>
+    </Actions>
+</PlanPromptPanel>
+
+<ResultPanel Title="Piano delle consegne" StatusLabel="@StatusLabel" StatusTone="@StatusTone">
+    @if (_isLoading)
+    {
+        <div class="ops-placeholder">
+            <div>
+                <div class="spinner-border ops-spinner mb-3" aria-hidden="true"></div>
+                <div><strong>Preparazione del piano…</strong></div>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="ops-alert">@_error</div>
+    }
+    else if (!string.IsNullOrWhiteSpace(_answer))
+    {
+        <div class="markdown-body">@((MarkupString)Markdown.ToHtml(_answer, _markdownPipeline))</div>
+    }
+    else
+    {
+        <div class="ops-placeholder">Premi <strong>Prepara il piano</strong>: il risultato arriverà tutto insieme.</div>
+    }
+</ResultPanel>

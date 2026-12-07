@@ -1,0 +1,93 @@
+@page "/documents"
+@using Dottor.BlazorAI.Web.Data
+@using Dottor.BlazorAI.Web.Services
+@inject DocumentService DocumentService
+
+<PageTitle>Registro consegne</PageTitle>
+
+<DemoHeader Eyebrow="Demo 4 · Stato persistito" Technique="SQL Server" Title="Registro consegne"
+            Subtitle="Tutti i dossier e lo stato salvato nel database: da qui si torna a controllare il job.">
+    <button class="btn btn-ops-ghost" type="button" @onclick="LoadAsync" disabled="@_isLoading">Aggiorna</button>
+</DemoHeader>
+
+@if (!_isLoading && _error is null && _documents.Count > 0)
+{
+    <div class="ops-actions mb-3">
+        <StatusBadge Label="@($"Totale: {_documents.Count}")" Tone="StatusTone.Idle" />
+        <StatusBadge Label="@($"In lavorazione: {ProcessingCount}")" Tone="StatusTone.Active" />
+        <StatusBadge Label="@($"In attesa di approvazione: {WaitingForApprovalCount}")" Tone="StatusTone.Warning" />
+    </div>
+}
+
+@if (_isLoading && _documents.Count == 0)
+{
+    <div class="ops-placeholder"><span class="ops-spinner" aria-hidden="true"></span> Caricamento del registro…</div>
+}
+else if (_error is not null)
+{
+    <div class="ops-alert">
+        <div>@_error</div>
+        <button class="btn btn-sm btn-ops-outline mt-2" type="button" @onclick="LoadAsync">Riprova</button>
+    </div>
+}
+else if (_documents.Count == 0)
+{
+    <div class="ops-card">Nessun dossier ancora. <a href="demo4">Affidane uno al turno di notte</a>.</div>
+}
+else
+{
+    <div class="ops-card table-responsive">
+        <table class="ops-table">
+            <thead>
+                <tr>
+                    <th scope="col"></th>
+                    <th scope="col">Dossier</th>
+                    <th scope="col">Stato</th>
+                    <th scope="col">Approvazione</th>
+                    <th scope="col" class="ops-col-wide">Smistamento</th>
+                    <th scope="col" class="ops-col-wide">Aggiornato</th>
+                    <th scope="col" class="text-end">Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var document in _documents)
+                {
+                    <tr @key="document.Id">
+                        <td>
+                            @if (document.ImageAvailable)
+                            {
+                                <img class="document-thumbnail" src="@($"/documents/{document.Id}/image")" alt="@($"Immagine per {document.FileName}")" />
+                            }
+                            else
+                            {
+                                <span class="ops-muted">—</span>
+                            }
+                        </td>
+                        <td><span class="ops-file" title="@document.FileName">@document.FileName</span></td>
+                        <td><StatusBadge Label="@StatusLabel(document.Status)" Tone="@ToneOf(document.Status)" /></td>
+                        <td>
+                            @if (document.ApprovalStatus is not null)
+                            {
+                                <StatusBadge Label="@ApprovalLabel(document.ApprovalStatus.Value)" Tone="@ApprovalTone(document.ApprovalStatus.Value)" />
+                            }
+                            else
+                            {
+                                <span class="ops-muted">—</span>
+                            }
+                        </td>
+                        <td class="ops-col-wide">@(string.IsNullOrWhiteSpace(document.Category) ? "—" : document.Category)</td>
+                        <td class="ops-col-wide text-nowrap">@FormatDate(document.UpdatedAt)</td>
+                        <td>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a class="btn btn-sm @(document.Status == DocumentStatus.WaitingForApproval ? "btn-ops-gold" : "btn-ops-outline")" href="@($"/documents/{document.Id}")">
+                                    @(document.Status == DocumentStatus.WaitingForApproval ? "Approva" : "Apri")
+                                </a>
+                                <a class="btn btn-sm btn-ops-outline" href="@($"/documents/{document.Id}/pdf")" target="_blank" rel="noopener">PDF</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,33 @@
+@page "/demo2"
+@implements IAsyncDisposable
+@inject Dottor.BlazorAI.Web.Services.ChatService Chat
+
+<PageTitle>Demo 2 · Piano in diretta</PageTitle>
+
+<DemoHeader Eyebrow="Demo 2" Technique="IAsyncEnumerable<T>" Title="Piano in diretta"
+            Subtitle="Stessa richiesta, stesso spazio: il piano appare man mano che il modello lo scrive." />
+
+<PlanPromptPanel @bind-Prompt="_prompt" Disabled="_isStreaming">
+    <Actions>
+        <button class="btn btn-ops-primary" @onclick="AskAsync" disabled="@(_isStreaming || string.IsNullOrWhiteSpace(_prompt))">
+            Prepara il piano
+        </button>
+        <button class="btn btn-ops-danger" @onclick="Stop" disabled="@(!_isStreaming)">Stop</button>
+    </Actions>
+</PlanPromptPanel>
+
+<ResultPanel Title="Piano delle consegne" StatusLabel="@StatusLabel" StatusTone="@StatusTone">
+    @if (!string.IsNullOrEmpty(_answer) || _isStreaming)
+    {
+        <div class="markdown-body">@((MarkupString)Markdown.ToHtml(_answer, _markdownPipeline))@if (_isStreaming) {<span class="stream-cursor">▌</span>}</div>
+    }
+    else if (_error is null)
+    {
+        <div class="ops-placeholder">Premi <strong>Prepara il piano</strong>: il testo arriverà mentre viene scritto.</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="ops-alert">@_error</div>
+    }
+</ResultPanel>

@@ -1,0 +1,36 @@
+@page "/demo3"
+@implements IAsyncDisposable
+@using Dottor.BlazorAI.Web.Pipeline
+@using Dottor.BlazorAI.Web.Services
+@inject DocumentService Documents
+@inject DocumentPipelineService Pipeline
+
+<PageTitle>Demo 3 · Pipeline dello smistamento</PageTitle>
+
+<DemoHeader Eyebrow="Demo 3" Technique="Microsoft Agent Framework" Title="Pipeline dello smistamento"
+            Subtitle="Ogni scheda è un evento reale del workflow, trasportato da IAsyncEnumerable<PipelineUpdate>.">
+    <StatusBadge Label="@StatusLabel" Tone="@StatusTone" />
+</DemoHeader>
+
+<section class="ops-card ops-card-gold mb-3">
+    <label class="form-label" for="pdf3">Carica il dossier di consegna (PDF, massimo 10 MB)</label>
+    <InputFile id="pdf3" class="form-control" OnChange="ProcessAsync" accept="application/pdf,.pdf" disabled="@_isProcessing" />
+    <div class="ops-muted mt-2">Esempio pronto: <a href="samples/dossier-consegne-polo-nord.pdf" download>dossier-consegne-polo-nord.pdf</a></div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="ops-alert mb-3">@_error</div>
+}
+
+<PipelineResults DocumentId="_documentId"
+                 FileName="@_fileName"
+                 Updates="_updates"
+                 Summary="@_summary"
+                 Category="@_category"
+                 ImageAvailable="_imageAvailable"
+                 ImagePrompt="@_imagePrompt"
+                 ApprovalPending="_approvalPending"
+                 ApprovalResponsePending="_approvalResponsePending"
+                 OnApprove="ApproveAsync"
+                 OnReject="RejectAsync" />
