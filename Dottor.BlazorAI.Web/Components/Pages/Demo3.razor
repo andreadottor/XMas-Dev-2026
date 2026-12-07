@@ -13,9 +13,9 @@
 </DemoHeader>
 
 <section class="ops-card ops-card-gold mb-3">
-    <label class="form-label" for="pdf3">Carica il dossier di consegna (PDF, massimo 10 MB)</label>
+    <label class="form-label" for="pdf3">Carica una lettera per Babbo Natale (PDF, massimo 10 MB)</label>
     <InputFile id="pdf3" class="form-control" OnChange="ProcessAsync" accept="application/pdf,.pdf" disabled="@_isProcessing" />
-    <div class="ops-muted mt-2">Esempio pronto: <a href="samples/dossier-consegne-polo-nord.pdf" download>dossier-consegne-polo-nord.pdf</a></div>
+    <SampleLetters />
 </section>
 
 @if (!string.IsNullOrWhiteSpace(_error))

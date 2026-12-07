@@ -76,7 +76,7 @@
                     <div class="ops-id">Job ID: @JobId</div>
                 }
                 <div class="ops-id">Document ID: @DocumentId</div>
-                <a class="btn btn-sm btn-ops-outline mt-2" href="@($"/documents/{DocumentId}/pdf")" target="_blank">Apri il dossier PDF</a>
+                <a class="btn btn-sm btn-ops-outline mt-2" href="@($"/documents/{DocumentId}/pdf")" target="_blank">Apri la lettera PDF</a>
             </section>
         }
 
@@ -101,7 +101,7 @@
                 {
                     <div>
                         <div class="ops-fact-label">Immagine</div>
-                        <img class="generated-image" src="@($"/documents/{DocumentId}/image?v={ImageVersion}")" alt="Immagine generata dal dossier" />
+                        <img class="generated-image" src="@($"/documents/{DocumentId}/image?v={ImageVersion}")" alt="Immagine generata dalla lettera" />
                     </div>
                 }
             </section>

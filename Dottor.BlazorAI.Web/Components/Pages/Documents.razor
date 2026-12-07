@@ -6,7 +6,7 @@
 <PageTitle>Registro consegne</PageTitle>
 
 <DemoHeader Eyebrow="Demo 4 · Stato persistito" Technique="SQL Server" Title="Registro consegne"
-            Subtitle="Tutti i dossier e lo stato salvato nel database: da qui si torna a controllare il job.">
+            Subtitle="Tutte le lettere e lo stato salvato nel database: da qui si torna a controllare il job.">
     <button class="btn btn-ops-ghost" type="button" @onclick="LoadAsync" disabled="@_isLoading">Aggiorna</button>
 </DemoHeader>
 
@@ -32,7 +32,7 @@ else if (_error is not null)
 }
 else if (_documents.Count == 0)
 {
-    <div class="ops-card">Nessun dossier ancora. <a href="demo4">Affidane uno al turno di notte</a>.</div>
+    <div class="ops-card">Nessuna lettera ancora. <a href="demo4">Affidane una al turno di notte</a>.</div>
 }
 else
 {
@@ -41,7 +41,7 @@ else
             <thead>
                 <tr>
                     <th scope="col"></th>
-                    <th scope="col">Dossier</th>
+                    <th scope="col">Lettera</th>
                     <th scope="col">Stato</th>
                     <th scope="col">Approvazione</th>
                     <th scope="col" class="ops-col-wide">Smistamento</th>

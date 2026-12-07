@@ -31,9 +31,9 @@
 @if (_documentId is null)
 {
     <section class="ops-card ops-card-gold mb-3">
-        <label class="form-label" for="pdf4">Affida un dossier al turno di notte (PDF, massimo 10 MB)</label>
+        <label class="form-label" for="pdf4">Affida una lettera al turno di notte (PDF, massimo 10 MB)</label>
         <InputFile id="pdf4" class="form-control" OnChange="StartAsync" accept="application/pdf,.pdf" disabled="@(_isStarting || _isListening)" />
-        <div class="ops-muted mt-2">Esempio pronto: <a href="samples/dossier-consegne-polo-nord.pdf" download>dossier-consegne-polo-nord.pdf</a></div>
+        <SampleLetters />
     </section>
 }
 else if (!IsActiveStatus(_persistentStatus))

@@ -107,7 +107,7 @@ public partial class PipelineResults
 
     private static string StepName(string step) => step switch
     {
-        "Upload"      => "Dossier ricevuto",
+        "Upload"      => "Lettera ricevuta",
         "ExtractText" => "Lettura",
         "Summary"     => "Riassunto",
         "Category"    => "Smistamento",

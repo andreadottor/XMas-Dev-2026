@@ -51,8 +51,12 @@ to access a socket in a way forbidden by its access permissions`. Verifica con
 
 - **Demo 1 e 2** hanno lo stesso prompt precompilato e lo stesso spazio per il risultato:
   premi "Prepara il piano" in entrambe per mostrare la differenza.
-- **Demo 3 e 4** usano il dossier di esempio
-  `Dottor.BlazorAI.Web/wwwroot/samples/dossier-consegne-polo-nord.pdf` (link "Esempio pronto").
+- **Demo 3 e 4** hanno due lettere di esempio (link "Esempi pronti"), con mittente, desiderio e
+  ambientazione diversi, così riassunto, smistamento e immagine generata cambiano in modo evidente:
+  - `Dottor.BlazorAI.Web/wwwroot/samples/lettera-logistica-polo-nord.pdf`: l'Ufficio logistica
+    chiede la slitta sopra Tokyo innevata;
+  - `Dottor.BlazorAI.Web/wwwroot/samples/lettera-sofia-venezia.pdf`: la letterina di Sofia, 8 anni,
+    da Venezia (telescopio, gondole, acqua alta).
 - **Demo 4 – vedere "In coda"**: il worker elabora un job alla volta e un job in attesa di
   approvazione blocca la coda. Avvia due richieste: la seconda resta "In coda" finché la prima
   non viene approvata o rifiutata.

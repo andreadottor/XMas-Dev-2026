@@ -48,14 +48,15 @@ Codice da mostrare (IAsyncEnumerable / await foreach):
 ## Demo 3 — `/demo3` — "Pipeline dello smistamento" (Microsoft Agent Framework)
 
 Titolo pagina: **Demo 3 · Pipeline dello smistamento**
-Input: un PDF = **dossier di consegna**. Ogni scheda della timeline corrisponde a un
+Input: un PDF = **lettera** per Babbo Natale (esempi: `lettera-logistica-polo-nord.pdf`,
+`lettera-sofia-venezia.pdf`). Ogni scheda della timeline corrisponde a un
 `PipelineUpdate.Step` reale (executor id del workflow).
 
 ### Fasi (schede della timeline)
 
 | # | Scheda UI | `PipelineUpdate.Step` | Executor / origine |
 |---|---|---|---|
-| 1 | **Dossier ricevuto** | `Upload` | `yield return` iniziale di `ProcessAsync` |
+| 1 | **Lettera ricevuta** | `Upload` | `yield return` iniziale di `ProcessAsync` |
 | 2 | **Lettura** | `ExtractText` | executor `ExtractText` (PdfPig) |
 | 3 | **Riassunto** | `Summary` | executor `Summary` (LLM) |
 | 4 | **Smistamento** | `Category` | executor `Category` (LLM) |
