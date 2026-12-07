@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.5.3">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
@@ -9,11 +9,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Dottor.BlazorAI.Web\Dottor.BlazorAI.Web.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Aspire.Hosting.SqlServer" Version="13.5.3" />
+		<PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+		<PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+		<PackageReference Include="Aspire.Hosting.SqlServer" Version="17.0.1" />
 	</ItemGroup>
 
 </Project>

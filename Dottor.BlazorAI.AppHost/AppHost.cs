@@ -17,7 +17,7 @@ var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "latest")
     .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp")
     .WithExternalHttpEndpoints();
 
-var web = builder.AddProject<Projects.Dottor_BlazorAI_Web>("webfrontend")
+var web = builder.AddDotnetProject("webfrontend", "../Dottor.BlazorAI.Web/Dottor.BlazorAI.Web.csproj")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(db)

@@ -16,7 +16,8 @@ sono in [`docs/phase-glossary.md`](docs/phase-glossary.md).
 
 ## Configurazione
 
-Servono Docker (SQL Server e Mailpit sono avviati da Aspire) e i secret sull'AppHost,
+Servono Aspire 17 (AppHost su `Microsoft.NET.Sdk` + pacchetti `Aspire.Hosting.*` 17.0.1; la CLI Aspire 17
+fornisce dashboard e DCP), Docker (SQL Server e Mailpit sono avviati da Aspire) e i secret sull'AppHost,
 non salvati nel repository:
 
 ```powershell
@@ -34,6 +35,7 @@ deployment separato della MAI Images API di Foundry, sulla stessa risorsa di `AI
 
 ```powershell
 dotnet run --project Dottor.BlazorAI.AppHost
+# oppure: aspire run
 ```
 
 ## Copione delle demo
