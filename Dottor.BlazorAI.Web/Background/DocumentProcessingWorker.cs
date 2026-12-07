@@ -9,7 +9,12 @@ namespace Dottor.BlazorAI.Web.Background;
 /// state first; this worker then fans updates out to connected pages and notifies an absent user only
 /// for approval, completion, or failure.
 /// </summary>
-public sealed class DocumentProcessingWorker(DocumentProcessingQueue queue, DocumentUpdateHub updates, IServiceScopeFactory scopeFactory, ILogger<DocumentProcessingWorker> logger) : BackgroundService
+public sealed class DocumentProcessingWorker(
+                        DocumentProcessingQueue queue, 
+                        DocumentUpdateHub updates, 
+                        IServiceScopeFactory scopeFactory, 
+                        ILogger<DocumentProcessingWorker> logger) 
+    : BackgroundService
 {
     // Limits the number of workflows running concurrently to 5.
     private readonly SemaphoreSlim _throttle = new(initialCount: 5, maxCount: 5);

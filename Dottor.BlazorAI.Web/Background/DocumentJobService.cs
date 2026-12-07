@@ -11,7 +11,9 @@ namespace Dottor.BlazorAI.Web.Background;
 /// Data flow reference: injected in <b>Demo 4</b> (<c>/demo4</c>). The page calls <see cref="StartAsync"/>
 /// right after uploading the PDF and then consumes <see cref="WatchAsync"/> to render live progress.
 /// </remarks>
-public sealed class DocumentJobService(DocumentProcessingQueue queue, DocumentUpdateHub updates, DocumentPipelineService pipeline)
+public sealed class DocumentJobService(DocumentProcessingQueue queue, 
+                                       DocumentUpdateHub updates, 
+                                       DocumentPipelineService pipeline)
 {
     /// <summary>
     /// Creates a new job and enqueues the document for background processing.

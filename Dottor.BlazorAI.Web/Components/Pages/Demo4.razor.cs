@@ -204,10 +204,14 @@ public partial class Demo4
     private void Apply(PipelineUpdate update)
     {
         var index = _updates.FindIndex(x => x.Step == update.Step);
-        if (index < 0) _updates.Add(update); else _updates[index] = update;
-        _summary = update.Summary ?? _summary;
-        _category = update.Category ?? _category;
-        _imagePrompt = update.ImagePrompt ?? _imagePrompt;
+        if (index < 0) 
+            _updates.Add(update); 
+        else 
+            _updates[index] = update;
+
+        _summary         = update.Summary ?? _summary;
+        _category        = update.Category ?? _category;
+        _imagePrompt     = update.ImagePrompt ?? _imagePrompt;
         _imageAvailable |= update.ImageAvailable;
         _approvalPending = update.Status == PipelineUpdateStatus.WaitingForApproval;
 
