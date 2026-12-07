@@ -5,7 +5,7 @@
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
-      "applicationUrl": "https://dottor_blazorai.dev.localhost:18172;http://dottor_blazorai.dev.localhost:15133",
+      "applicationUrl": "https://xmasdev.dev.localhost:18172;http://xmasdev.dev.localhost:15133",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DOTNET_ENVIRONMENT": "Development",
@@ -18,7 +18,7 @@
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
-      "applicationUrl": "http://dottor_blazorai.dev.localhost:15133",
+      "applicationUrl": "http://xmasdev.dev.localhost:15133",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DOTNET_ENVIRONMENT": "Development",

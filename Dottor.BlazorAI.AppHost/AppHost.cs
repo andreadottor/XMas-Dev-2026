@@ -19,7 +19,7 @@ var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "latest")
 
 // Pin the https profile: Notifications__PublicBaseUrl needs the https endpoint even when the
 // AppHost is started without DOTNET_LAUNCH_PROFILE (e.g. directly from Visual Studio).
-var web = builder.AddDotnetProject("webfrontend", "../Dottor.BlazorAI.Web/Dottor.BlazorAI.Web.csproj", o => o.LaunchProfileName = "https")
+var web = builder.AddDotnetProject("web", "../Dottor.BlazorAI.Web/Dottor.BlazorAI.Web.csproj", o => o.LaunchProfileName = "https")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(db)
