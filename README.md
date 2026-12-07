@@ -16,7 +16,7 @@ sono in [`docs/phase-glossary.md`](docs/phase-glossary.md).
 
 ## Configurazione
 
-Servono Aspire 17 (AppHost su `Microsoft.NET.Sdk` + pacchetti `Aspire.Hosting.*` 17.0.1; la CLI Aspire 17
+Servono l'SDK .NET 11 (tutti i progetti sono `net11.0`), Aspire 17 (AppHost su `Microsoft.NET.Sdk` + pacchetti `Aspire.Hosting.*` 17.0.1; la CLI Aspire 17
 fornisce dashboard e DCP), Docker (SQL Server e Mailpit sono avviati da Aspire) e i secret sull'AppHost,
 non salvati nel repository:
 

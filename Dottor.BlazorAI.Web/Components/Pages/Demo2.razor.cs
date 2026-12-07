@@ -47,7 +47,9 @@ public partial class Demo2
             await foreach (var text in Chat.AskStreamingAsync(_prompt, _cancellation.Token))
             {
                 _answer += text;
+#pragma warning disable BL0012 // Needed: re-render after each chunk, not only at the end.
                 StateHasChanged();
+#pragma warning restore BL0012
             }
         }
         catch (OperationCanceledException)
