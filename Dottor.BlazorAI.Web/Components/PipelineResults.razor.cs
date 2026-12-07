@@ -54,7 +54,8 @@ public partial class PipelineResults
     private long ImageVersion => Updates.Count;
 
     private PipelineUpdate? CurrentStep =>
-        Updates.LastOrDefault(x => x.Status is PipelineUpdateStatus.Started or PipelineUpdateStatus.Progress or PipelineUpdateStatus.WaitingForApproval);
+        Updates.LastOrDefault(x => x.Activity is null &&
+            x.Status is PipelineUpdateStatus.Started or PipelineUpdateStatus.WaitingForApproval);
 
     private (string Label, StatusTone Tone) Outcome =>
         Updates.Any(x => x.Status == PipelineUpdateStatus.Failed) ? ("Errore", StatusTone.Danger) :
@@ -105,13 +106,19 @@ public partial class PipelineResults
         _                                       => status.ToString()
     };
 
+    private static string UpdateName(PipelineUpdate update) => update.Activity?.Tool switch
+    {
+        "SearchToyCatalog" => "Ricerca nel catalogo",
+        "CheckToyAvailability" => "Verifica disponibilità",
+        _ => StepName(update.Step)
+    };
+
     private static string StepName(string step) => step switch
     {
         "Upload"      => "Lettera ricevuta",
         "ExtractText" => "Lettura",
-        "Summary"     => "Riassunto",
-        "Category"    => "Smistamento",
-        "ImagePrompt" => "Proposta immagine",
+        "LetterAnalysis" => "Smistamento",
+        "ImagePrompt" => "Illustrazione",
         "Approval"    => "Approvazione di Babbo Natale",
         "Image"       => "Immagine",
         "Rejected"    => "Immagine rifiutata",

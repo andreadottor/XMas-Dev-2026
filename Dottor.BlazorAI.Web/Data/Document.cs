@@ -1,3 +1,6 @@
+using Dottor.BlazorAI.Web.Agents;
+using Dottor.BlazorAI.Web.Pipeline;
+
 namespace Dottor.BlazorAI.Web.Data;
 
 public sealed class Document
@@ -10,6 +13,8 @@ public sealed class Document
     public DocumentStatus Status { get; set; }
     public string? Summary { get; set; }
     public string? Category { get; set; }
+    public GiftRequest[]? RequestedGifts { get; set; }
+    public AgentActivity[]? AgentActivities { get; set; }
     public string? GeneratedImagePrompt { get; set; }
     public string? ApprovedImagePrompt { get; set; }
     public ApprovalStatus? ApprovalStatus { get; set; }

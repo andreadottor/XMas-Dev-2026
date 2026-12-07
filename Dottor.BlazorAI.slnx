@@ -6,4 +6,5 @@
   <Project Path="Dottor.BlazorAI.AppHost/Dottor.BlazorAI.AppHost.csproj" />
   <Project Path="Dottor.BlazorAI.ServiceDefaults/Dottor.BlazorAI.ServiceDefaults.csproj" />
   <Project Path="Dottor.BlazorAI.Web/Dottor.BlazorAI.Web.csproj" />
+  <Project Path="Dottor.BlazorAI.Tests/Dottor.BlazorAI.Tests.csproj" />
 </Solution>

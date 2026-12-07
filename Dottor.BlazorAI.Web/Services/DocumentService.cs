@@ -1,4 +1,6 @@
+using Dottor.BlazorAI.Web.Agents;
 using Dottor.BlazorAI.Web.Data;
+using Dottor.BlazorAI.Web.Pipeline;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dottor.BlazorAI.Web.Services;
@@ -102,13 +104,30 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
     public Task SaveExtractedTextAsync(Guid id, string text, CancellationToken ct) =>
         UpdateAsync(id, document => document.ExtractedText = text, ct);
 
-    /// <summary>Persists the AI-generated summary (result of the "Summary" pipeline step).</summary>
-    public Task SaveSummaryAsync(Guid id, string summary, CancellationToken ct) =>
-        UpdateAsync(id, document => document.Summary = summary, ct);
+    public Task SaveLetterAnalysisAsync(Guid id, LetterAnalysis analysis, CancellationToken ct) =>
+        UpdateAsync(id, document =>
+        {
+            document.Summary = analysis.Summary;
+            document.Category = analysis.Category;
+            document.RequestedGifts = analysis.RequestedGifts;
+        }, ct);
 
-    /// <summary>Persists the AI-generated category (result of the "Category" pipeline step).</summary>
-    public Task SaveCategoryAsync(Guid id, string category, CancellationToken ct) =>
-        UpdateAsync(id, document => document.Category = category, ct);
+    public Task SaveAgentActivityAsync(Guid id, AgentActivity activity, CancellationToken ct) =>
+        UpdateAsync(id, document =>
+        {
+            var activities = (document.AgentActivities ?? []).ToList();
+            var index = activities.FindIndex(previous => previous.CallId == activity.CallId);
+            if (index < 0)
+            {
+                activities.Add(activity);
+            }
+            else
+            {
+                activities[index] = activity;
+            }
+
+            document.AgentActivities = activities.ToArray();
+        }, ct);
 
     /// <summary>Persists the AI proposal before the workflow asks for human approval.</summary>
     public Task SaveImagePromptAsync(Guid id, string prompt, CancellationToken ct) =>

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Threading.Channels;
+using Dottor.BlazorAI.Web.Agents;
 using Dottor.BlazorAI.Web.Services;
 using Microsoft.Agents.AI.Workflows;
 
@@ -8,7 +10,8 @@ namespace Dottor.BlazorAI.Web.Pipeline;
 public sealed class DocumentPipelineService(
                         DocumentService documents, 
                         DocumentTextExtractor textExtractor, 
-                        ChatService chat, 
+                        LetterAnalysisAgent letterAnalysis,
+                        IllustratorAgent illustrator,
                         DocumentImageGenerator imageGenerator, 
                         ILogger<DocumentPipelineService> logger)
 {
@@ -16,10 +19,56 @@ public sealed class DocumentPipelineService(
 
     public async IAsyncEnumerable<PipelineUpdate> ProcessAsync(Guid documentId, [EnumeratorCancellation] CancellationToken ct)
     {
+        // Tool activity and workflow lifecycle updates share the same live stream.
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var updates = Channel.CreateUnbounded<PipelineUpdate>();
+        var producer = ProduceUpdatesAsync(documentId, updates.Writer, lifetime.Token);
+        try
+        {
+            await foreach (var update in updates.Reader.ReadAllAsync())
+            {
+                yield return update;
+            }
+        }
+        finally
+        {
+            await lifetime.CancelAsync();
+            await producer;
+        }
+    }
+
+    private async Task ProduceUpdatesAsync(Guid documentId, ChannelWriter<PipelineUpdate> writer, CancellationToken ct)
+    {
+        async Task ReportAsync(AgentActivity activity, CancellationToken token)
+        {
+            await documents.SaveAgentActivityAsync(documentId, activity, token);
+            await writer.WriteAsync(PipelineUpdate.ForActivity(activity), token);
+        }
+
+        try
+        {
+            await foreach (var update in RunWorkflowAsync(documentId, ReportAsync, ct))
+            {
+                await writer.WriteAsync(update);
+            }
+
+            writer.TryComplete();
+        }
+        catch (Exception ex)
+        {
+            writer.TryComplete(ex);
+        }
+    }
+
+    private async IAsyncEnumerable<PipelineUpdate> RunWorkflowAsync(
+        Guid documentId,
+        Func<AgentActivity, CancellationToken, Task> report,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
         await documents.MarkProcessingAsync(documentId, ct);
         yield return new("Upload", PipelineUpdateStatus.Completed, "PDF salvato nel database");
 
-        var workflow = BuildWorkflow();
+        var workflow = BuildWorkflow(report);
         await using var run = await InProcessExecution.RunStreamingAsync(workflow, new PipelineState(documentId), cancellationToken: ct);
         await using var events = run.WatchStreamAsync(ct).GetAsyncEnumerator(ct);
         var failureReported = false;
@@ -46,7 +95,7 @@ public sealed class DocumentPipelineService(
                 }
 
                 // 1. Cancellazione
-                if (moveError is OperationCanceledException)
+                if (ct.IsCancellationRequested || moveError is OperationCanceledException)
                 {
                     await documents.MarkCancelledAsync(documentId, CancellationToken.None);
                     logger.LogInformation("Document pipeline cancelled for {DocumentId}", documentId);
@@ -81,10 +130,11 @@ public sealed class DocumentPipelineService(
                         throw new InvalidOperationException("Esiste già una richiesta di approvazione per il documento.");
                     }
 
+                    await documents.SaveImagePromptAsync(documentId, request.Prompt, ct);
                     yield return new(
                         "Approval",
                         PipelineUpdateStatus.WaitingForApproval,
-                        "In attesa di approvazione",
+                        "In attesa dell’approvazione di Babbo Natale.",
                         ImagePrompt: request.Prompt,
                         RequestId: requestEvent.Request.RequestId);
                     continue;
@@ -125,16 +175,30 @@ public sealed class DocumentPipelineService(
             throw new InvalidOperationException("Il prompt approvato non può essere vuoto.");
         }
 
-        var response = pending.Request.CreateResponse(new ImageApprovalDecision(documentId, approved, effectivePrompt));
-        await pending.Run.SendResponseAsync(response);
-        _pendingApprovals.TryRemove(documentId, out _);
+        if (Interlocked.Exchange(ref pending.Responding, 1) != 0)
+        {
+            throw new InvalidOperationException("La richiesta di approvazione ha già ricevuto una risposta.");
+        }
+
+        try
+        {
+            var response = pending.Request.CreateResponse(new ImageApprovalDecision(documentId, approved, effectivePrompt));
+            await pending.Run.SendResponseAsync(response);
+        }
+        catch
+        {
+            Volatile.Write(ref pending.Responding, 0);
+            throw;
+        }
+
+        _pendingApprovals.TryRemove(new KeyValuePair<Guid, PendingApproval>(documentId, pending));
     }
 
-    private Workflow BuildWorkflow()
+    private Workflow BuildWorkflow(Func<AgentActivity, CancellationToken, Task> report)
     {
         Func<PipelineState, CancellationToken, ValueTask<PipelineState>> extract       = ExtractTextAsync;
-        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> summarize     = SummarizeAsync;
-        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> categorize    = CategorizeAsync;
+        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> analyze =
+            (state, ct) => AnalyzeLetterAsync(state, report, ct);
         Func<PipelineState, CancellationToken, ValueTask<ImageApprovalRequest>> createPrompt   = GenerateImagePromptAsync;
         Func<ImageApprovalDecision, CancellationToken, ValueTask<PipelineState>> applyApproval = ApplyApprovalAsync;
         Func<PipelineState, CancellationToken, ValueTask<PipelineState>> generateImage = GenerateImageAsync;
@@ -142,8 +206,7 @@ public sealed class DocumentPipelineService(
         Func<PipelineState, CancellationToken, ValueTask<PipelineState>> complete      = CompleteAsync;
 
         var extractExecutor       = extract.BindAsExecutor("ExtractText");
-        var summaryExecutor       = summarize.BindAsExecutor("Summary");
-        var categoryExecutor      = categorize.BindAsExecutor("Category");
+        var analysisExecutor      = analyze.BindAsExecutor("LetterAnalysis");
         var promptExecutor        = createPrompt.BindAsExecutor("ImagePrompt");
         var approvalPort          = RequestPort.Create<ImageApprovalRequest, ImageApprovalDecision>("ImageApproval");
         var approvalExecutor      = approvalPort.BindAsExecutor();
@@ -153,9 +216,8 @@ public sealed class DocumentPipelineService(
         var completeExecutor      = complete.BindAsExecutor("Complete");
 
         return new WorkflowBuilder(extractExecutor)
-            .AddEdge(extractExecutor, summaryExecutor)
-            .AddEdge(summaryExecutor, categoryExecutor)
-            .AddEdge(categoryExecutor, promptExecutor)
+            .AddEdge(extractExecutor, analysisExecutor)
+            .AddEdge(analysisExecutor, promptExecutor)
             .AddEdge(promptExecutor, approvalExecutor)
             .AddEdge(approvalExecutor, applyApprovalExecutor)
             .AddEdge<PipelineState>(applyApprovalExecutor, imageExecutor, state => state?.IsApproved == true)
@@ -178,35 +240,16 @@ public sealed class DocumentPipelineService(
         });
     }
 
-    private async ValueTask<PipelineState> SummarizeAsync(PipelineState state, CancellationToken ct)
+    private async ValueTask<PipelineState> AnalyzeLetterAsync(
+        PipelineState state,
+        Func<AgentActivity, CancellationToken, Task> report,
+        CancellationToken ct)
     {
-        return await RunStepAsync("Summary", state.DocumentId, async () =>
+        return await RunStepAsync("LetterAnalysis", state.DocumentId, async () =>
         {
-            var summary = await chat.AskAsync($"""
-                Riassumi in italiano il documento seguente in massimo 120 parole.
-
-                {state.ExtractedText}
-                """, ct);
-
-            await documents.SaveSummaryAsync(state.DocumentId, summary, ct);
-            return state with { Summary = summary };
-        });
-    }
-
-    private async ValueTask<PipelineState> CategorizeAsync(PipelineState state, CancellationToken ct)
-    {
-        return await RunStepAsync("Category", state.DocumentId, async () =>
-        {
-            var category = await chat.AskAsync($"""
-                Classifica questo documento con una sola categoria breve in italiano.
-                Rispondi soltanto con la categoria.
-
-                {state.Summary}
-                """, ct);
-            category = category.Trim().Trim('"');
-
-            await documents.SaveCategoryAsync(state.DocumentId, category, ct);
-            return state with { Category = category };
+            var analysis = await letterAnalysis.AnalyzeAsync(state.ExtractedText!, report, ct);
+            await documents.SaveLetterAnalysisAsync(state.DocumentId, analysis, ct);
+            return state with { Analysis = analysis };
         });
     }
 
@@ -214,20 +257,7 @@ public sealed class DocumentPipelineService(
     {
         return await RunStepAsync("ImagePrompt", state.DocumentId, async () =>
         {
-            var document = await documents.GetAsync(state.DocumentId, ct)
-                ?? throw new InvalidOperationException("Documento non trovato.");
-            var prompt = await chat.AskAsync($"""
-                Crea un prompt in inglese per un modello di generazione immagini.
-                Il risultato deve descrivere una singola illustrazione editoriale pulita, significativa,
-                senza testo, loghi o watermark. Rispondi esclusivamente con il prompt.
-
-                Nome documento: {document.FileName}
-                Categoria: {state.Category}
-                Riassunto: {state.Summary}
-                """, ct);
-            prompt = prompt.Trim().Trim('"');
-
-            await documents.SaveImagePromptAsync(state.DocumentId, prompt, ct);
+            var prompt = await illustrator.CreatePromptAsync(state.Analysis!, ct);
             return new ImageApprovalRequest(state.DocumentId, prompt);
         });
     }
@@ -236,27 +266,14 @@ public sealed class DocumentPipelineService(
     {
         return await RunStepAsync("Approval", decision.DocumentId, async () =>
         {
-            var document = await documents.GetAsync(decision.DocumentId, ct) ?? throw new InvalidOperationException("Documento non trovato.");
-
             if (!decision.Approved)
             {
                 await documents.RejectImagePromptAsync(decision.DocumentId, ct);
-                return new PipelineState(
-                    decision.DocumentId, 
-                    document.ExtractedText, 
-                    document.Summary, 
-                    document.Category, 
-                    false);
+                return new PipelineState(decision.DocumentId);
             }
 
             await documents.ApproveImagePromptAsync(decision.DocumentId, decision.Prompt!, ct);
-            return new PipelineState(
-                decision.DocumentId,
-                document.ExtractedText,
-                document.Summary,
-                document.Category,
-                true,
-                decision.Prompt);
+            return new PipelineState(decision.DocumentId, IsApproved: true, ApprovedImagePrompt: decision.Prompt);
         });
     }
 
@@ -312,7 +329,12 @@ public sealed class DocumentPipelineService(
     private static PipelineUpdate? Map(WorkflowEvent workflowEvent) => workflowEvent switch
     {
         ExecutorInvokedEvent started when started.ExecutorId != "ImageApproval" 
-                                         => new(started.ExecutorId, PipelineUpdateStatus.Started, $"{DisplayName(started.ExecutorId)}..."),
+                                         => new(started.ExecutorId, PipelineUpdateStatus.Started, started.ExecutorId switch
+                                         {
+                                             "LetterAnalysis" => "Analisi della letterina in corso…",
+                                             "ImagePrompt" => "Preparazione dell’illustrazione…",
+                                             _ => null
+                                         }),
         ExecutorCompletedEvent completed => Completed(completed.ExecutorId, completed.Data),
         ExecutorFailedEvent failed       => new(failed.ExecutorId, PipelineUpdateStatus.Failed, ErrorMessage(failed.Data)),
         WorkflowErrorEvent error         => new("Pipeline", PipelineUpdateStatus.Failed, ErrorMessage(error.Exception)),
@@ -336,17 +358,17 @@ public sealed class DocumentPipelineService(
             step,
             status,
             DisplayName(step),
-            step == "Summary" ? state?.Summary : null,
-            step == "Category" ? state?.Category : null,
+            step == "LetterAnalysis" ? state?.Analysis?.Summary : null,
+            step == "LetterAnalysis" ? state?.Analysis?.Category : null,
             step == "Image",
-            step == "ImagePrompt" ? request?.Prompt : null);
+            step == "ImagePrompt" ? request?.Prompt : step == "Approval" ? state?.ApprovedImagePrompt : null,
+            RequestedGifts: step == "LetterAnalysis" ? state?.Analysis?.RequestedGifts : null);
     }
 
     private static string DisplayName(string step) => step switch
     {
         "ExtractText"   => "Testo estratto",
-        "Summary"       => "Riassunto completato",
-        "Category"      => "Categorizzazione completata",
+        "LetterAnalysis" => "Smistamento completato",
         "ImagePrompt"   => "Prompt immagine generato",
         "Approval"      => "Approvazione ricevuta",
         "Image"         => "Immagine generata",
@@ -366,8 +388,7 @@ public sealed class DocumentPipelineService(
     private sealed record PipelineState(
         Guid DocumentId,
         string? ExtractedText = null,
-        string? Summary = null,
-        string? Category = null,
+        LetterAnalysis? Analysis = null,
         bool IsApproved = false,
         string? ApprovedImagePrompt = null);
 
@@ -375,5 +396,8 @@ public sealed class DocumentPipelineService(
 
     private sealed record ImageApprovalDecision(Guid DocumentId, bool Approved, string? Prompt);
 
-    private sealed record PendingApproval(StreamingRun Run, ExternalRequest Request);
+    private sealed record PendingApproval(StreamingRun Run, ExternalRequest Request)
+    {
+        public int Responding;
+    }
 }

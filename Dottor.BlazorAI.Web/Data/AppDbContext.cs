@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Dottor.BlazorAI.Web.Data;
 
@@ -16,6 +18,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         document.Property(x => x.ExtractedText).HasColumnType("nvarchar(max)");
         document.Property(x => x.Summary).HasColumnType("nvarchar(max)");
         document.Property(x => x.Category).HasMaxLength(100);
+        document.Property(x => x.RequestedGifts).HasConversion(
+            gifts => JsonSerializer.Serialize(gifts, JsonSerializerOptions.Default),
+            json => JsonSerializer.Deserialize<Agents.GiftRequest[]>(json, JsonSerializerOptions.Default),
+            ValueComparer.CreateDefault(typeof(Agents.GiftRequest[]), favorStructuralComparisons: true));
+        document.Property(x => x.AgentActivities).HasConversion(
+            activities => JsonSerializer.Serialize(activities, JsonSerializerOptions.Default),
+            json => JsonSerializer.Deserialize<Pipeline.AgentActivity[]>(json, JsonSerializerOptions.Default),
+            ValueComparer.CreateDefault(typeof(Pipeline.AgentActivity[]), favorStructuralComparisons: true));
         document.Property(x => x.GeneratedImagePrompt).HasColumnType("nvarchar(max)");
         document.Property(x => x.ApprovedImagePrompt).HasColumnType("nvarchar(max)");
         document.Property(x => x.ApprovalStatus).HasConversion<string>().HasMaxLength(20);

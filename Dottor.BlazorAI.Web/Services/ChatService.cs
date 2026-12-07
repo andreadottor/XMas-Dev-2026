@@ -14,7 +14,6 @@ namespace Dottor.BlazorAI.Web.Services;
 ///   <item><description><b>Demo 1</b> (<c>/demo1</c>) uses <see cref="AskAsync"/> to wait for the complete response.</description></item>
 ///   <item><description><b>Demo 2</b> (<c>/demo2</c>) uses <see cref="AskStreamingAsync"/> to stream the response with <see cref="IAsyncEnumerable{T}"/>.</description></item>
 /// </list>
-/// It is also reused internally by the document pipeline (Demo 3 and Demo 4) to summarize and categorize the extracted text.
 /// </remarks>
 public sealed class ChatService(IChatClient chatClient, IConfiguration configuration)
 {

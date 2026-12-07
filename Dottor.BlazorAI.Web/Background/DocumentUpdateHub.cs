@@ -1,49 +1,60 @@
-using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Dottor.BlazorAI.Web.Pipeline;
 
 namespace Dottor.BlazorAI.Web.Background;
 
-/// <summary>
-/// In-memory fan-out for live updates. SQL Server owns the current state; these channels only carry
-/// updates produced after a UI subscriber connects.
-/// </summary>
+/// <summary>Fans out live updates to the pages currently watching a document.</summary>
 public sealed class DocumentUpdateHub(ILogger<DocumentUpdateHub> logger)
 {
-    private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, Channel<PipelineUpdate>>> _documents = new();
+    private readonly object _gate = new();
+    private readonly Dictionary<Guid, HashSet<Channel<PipelineUpdate>>> _documents = new();
 
-    public bool HasSubscribers(Guid documentId) 
-        => _documents.TryGetValue(documentId, out var subscribers) && !subscribers.IsEmpty;
-
-    public async IAsyncEnumerable<PipelineUpdate> SubscribeAsync(Guid documentId, [EnumeratorCancellation] CancellationToken ct)
+    public bool HasSubscribers(Guid documentId)
     {
-        var subscriptionId = Guid.NewGuid();
-        var channel = Channel.CreateUnbounded<PipelineUpdate>(new UnboundedChannelOptions
+        lock (_gate)
         {
-            SingleReader = true,
-            SingleWriter = false
-        });
-        var subscribers = _documents.GetOrAdd(documentId, _ => new());
-        subscribers[subscriptionId] = channel;
-        logger.LogInformation("Subscriber {SubscriptionId} added for document {DocumentId}; active subscribers: {SubscriberCount}", subscriptionId, documentId, subscribers.Count);
+            return _documents.ContainsKey(documentId);
+        }
+    }
+
+    public async IAsyncEnumerable<PipelineUpdate> SubscribeAsync(
+        Guid documentId,
+        Func<CancellationToken, Task<bool>> restoreSnapshot,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        var channel = Channel.CreateUnbounded<PipelineUpdate>();
+        lock (_gate)
+        {
+            if (!_documents.TryGetValue(documentId, out var subscribers))
+            {
+                _documents.Add(documentId, subscribers = []);
+            }
+
+            subscribers.Add(channel);
+        }
 
         try
         {
-            await foreach (var update in channel.Reader.ReadAllAsync(ct))
+            // Updates during the SQL read are buffered, including the approval request.
+            if (await restoreSnapshot(ct))
             {
-                yield return update;
+                await foreach (var update in channel.Reader.ReadAllAsync(ct))
+                {
+                    yield return update;
+                }
             }
         }
         finally
         {
-            subscribers.TryRemove(subscriptionId, out _);
-            if (subscribers.IsEmpty)
+            lock (_gate)
             {
-                _documents.TryRemove(new KeyValuePair<Guid, ConcurrentDictionary<Guid, Channel<PipelineUpdate>>>(documentId, subscribers));
+                if (_documents.TryGetValue(documentId, out var subscribers) &&
+                    subscribers.Remove(channel) && subscribers.Count == 0)
+                {
+                    _documents.Remove(documentId);
+                }
             }
-
-            logger.LogInformation("Subscriber {SubscriptionId} removed for document {DocumentId}; active subscribers: {SubscriberCount}", subscriptionId, documentId, subscribers.Count);
         }
     }
 
@@ -51,15 +62,11 @@ public sealed class DocumentUpdateHub(ILogger<DocumentUpdateHub> logger)
     {
         ct.ThrowIfCancellationRequested();
         var delivered = 0;
-
-        if (_documents.TryGetValue(documentId, out var subscribers))
+        lock (_gate)
         {
-            foreach (var channel in subscribers.Values)
+            if (_documents.TryGetValue(documentId, out var subscribers))
             {
-                if (channel.Writer.TryWrite(update))
-                {
-                    delivered++;
-                }
+                delivered = subscribers.Count(channel => channel.Writer.TryWrite(update));
             }
         }
 
@@ -69,14 +76,15 @@ public sealed class DocumentUpdateHub(ILogger<DocumentUpdateHub> logger)
 
     public void Complete(Guid documentId)
     {
-        if (!_documents.TryRemove(documentId, out var subscribers))
+        lock (_gate)
         {
-            return;
-        }
-
-        foreach (var channel in subscribers.Values)
-        {
-            channel.Writer.TryComplete();
+            if (_documents.Remove(documentId, out var subscribers))
+            {
+                foreach (var channel in subscribers)
+                {
+                    channel.Writer.TryComplete();
+                }
+            }
         }
     }
 }

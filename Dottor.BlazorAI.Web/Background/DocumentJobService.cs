@@ -28,11 +28,10 @@ public sealed class DocumentJobService(DocumentProcessingQueue queue,
         return jobId;
     }
 
-    /// <summary>Streams the progress updates produced for the given job.</summary>
-    /// <param name="jobId">Identifier returned by <see cref="StartAsync"/>.</param>
-    /// <param name="ct">Token used to stop watching.</param>
-    public IAsyncEnumerable<PipelineUpdate> WatchAsync(Guid documentId, CancellationToken ct) 
-        => updates.SubscribeAsync(documentId, ct);
+    /// <summary>Registers for updates before loading a fresh snapshot of the document.</summary>
+    public IAsyncEnumerable<PipelineUpdate> WatchAsync(
+        Guid documentId, Func<CancellationToken, Task<bool>> restoreSnapshot, CancellationToken ct)
+        => updates.SubscribeAsync(documentId, restoreSnapshot, ct);
 
     /// <summary>Forwards a human response to the same workflow run used by the background worker.</summary>
     public Task RespondAsync(Guid documentId, bool approved, string? prompt, CancellationToken ct = default) 
