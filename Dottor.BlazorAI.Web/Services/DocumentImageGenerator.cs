@@ -37,26 +37,27 @@ public sealed class DocumentImageGenerator(IConfiguration configuration) : IDisp
             throw new InvalidOperationException("Configura AI:OpenAI:ImageModel con un deployment Foundry compatibile con image generation.");
         }
 
-        var endpoint = GetImageEndpoint();
+        var endpoint      = GetImageEndpoint();
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
         request.Headers.Add("api-key", configuration["AI:OpenAI:ApiKey"]);
-        var requestJson = JsonSerializer.Serialize(new
+
+        var requestJson   = JsonSerializer.Serialize(new
         {
-            model = configuration["AI:OpenAI:ImageModel"],
+            model  = configuration["AI:OpenAI:ImageModel"],
             prompt,
-            width = 1024,
+            width  = 1024,
             height = 1024
         });
         request.Content = new StringContent(requestJson, Encoding.UTF8, "application/json");
 
         using var response = await _httpClient.SendAsync(request, ct);
-        var responseJson = await response.Content.ReadAsStringAsync(ct);
+        var responseJson   = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException($"Generazione immagine non riuscita ({(int)response.StatusCode}): {responseJson}");
         }
 
-        var result = JsonSerializer.Deserialize<MaiImageResponse>(responseJson, JsonSerializerOptions.Web);
+        var result      = JsonSerializer.Deserialize<MaiImageResponse>(responseJson, JsonSerializerOptions.Web);
         var imageBase64 = result?.Data.FirstOrDefault()?.Base64Json;
         if (string.IsNullOrWhiteSpace(imageBase64))
         {
@@ -77,7 +78,7 @@ public sealed class DocumentImageGenerator(IConfiguration configuration) : IDisp
             throw new InvalidOperationException("Configura AI:OpenAI:Endpoint con l'endpoint della risorsa Foundry.");
         }
 
-        const string openAIHostSuffix = ".openai.azure.com";
+        const string openAIHostSuffix  = ".openai.azure.com";
         const string foundryHostSuffix = ".services.ai.azure.com";
         string imageHost;
 

@@ -126,16 +126,18 @@ public sealed class DocumentProcessingWorker(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed job {JobId}", request.JobId);
-            using var scope = scopeFactory.CreateScope();
-            var documents = scope.ServiceProvider.GetRequiredService<DocumentService>();
+
+            using var scope   = scopeFactory.CreateScope();
+            var documents     = scope.ServiceProvider.GetRequiredService<DocumentService>();
             var notifications = scope.ServiceProvider.GetRequiredService<DocumentNotificationService>();
+
             await documents.MarkFailedAsync(request.DocumentId, ex.GetBaseException().Message, CancellationToken.None);
 
             var hasSubscribers = updates.HasSubscribers(request.DocumentId);
             await updates.PublishAsync(
-                request.DocumentId,
-                new("Pipeline", PipelineUpdateStatus.Failed, ex.GetBaseException().Message),
-                CancellationToken.None);
+                    request.DocumentId,
+                    new("Pipeline", PipelineUpdateStatus.Failed, ex.GetBaseException().Message),
+                    CancellationToken.None);
 
             if (!hasSubscribers && !failureHandled)
             {

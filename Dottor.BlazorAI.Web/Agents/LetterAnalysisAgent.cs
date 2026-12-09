@@ -7,10 +7,9 @@ namespace Dottor.BlazorAI.Web.Agents;
 
 public sealed class LetterAnalysisAgent(IChatClient chatClient, ToyCatalog catalog, IConfiguration configuration)
 {
-    public async Task<LetterAnalysis> AnalyzeAsync(
-        string letter,
-        Func<AgentActivity, CancellationToken, Task> report,
-        CancellationToken ct)
+    public async Task<LetterAnalysis> AnalyzeAsync(string letter,
+                                                   Func<AgentActivity, CancellationToken, Task> report,
+                                                   CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(configuration["AI:OpenAI:ApiKey"]))
         {
@@ -32,12 +31,17 @@ public sealed class LetterAnalysisAgent(IChatClient chatClient, ToyCatalog catal
                 oppure un'alternativa pertinente verificata disponibile. Usa null per i campi senza riscontro.
                 Per una lettera senza richieste di regali restituisci un elenco vuoto.
                 """,
-            tools: [AIFunctionFactory.Create(tools.SearchToyCatalog), AIFunctionFactory.Create(tools.CheckToyAvailability)]);
+            tools: [
+                AIFunctionFactory.Create(tools.SearchToyCatalog), 
+                AIFunctionFactory.Create(tools.CheckToyAvailability)
+            ]);
 
         var response = await agent.RunAsync<LetterAnalysis>(letter, cancellationToken: ct);
         var analysis = response.Result;
         var category = analysis.Category?.Trim();
-        if (string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(analysis.Summary) ||
+
+        if (string.IsNullOrWhiteSpace(category) || 
+            string.IsNullOrWhiteSpace(analysis.Summary) ||
             analysis.RequestedGifts is null)
         {
             throw new InvalidOperationException("Lo smistatore ha restituito un’analisi incompleta.");
@@ -56,11 +60,14 @@ public sealed class LetterAnalysisAgent(IChatClient chatClient, ToyCatalog catal
             var id = Guid.NewGuid();
             // The query originates in the model and can contain text from the letter.
             await report(new(id, nameof(SearchToyCatalog), Result: null), ct);
+            
             var results = catalog.Search(query);
             var message = results.Length == 0
                 ? "Nessun giocattolo trovato."
                 : $"Trovati: {string.Join(", ", results.Select(toy => toy.Name))}.";
+            
             await report(new(id, nameof(SearchToyCatalog), message), ct);
+            
             return results;
         }
 
@@ -71,11 +78,14 @@ public sealed class LetterAnalysisAgent(IChatClient chatClient, ToyCatalog catal
         {
             var id = Guid.NewGuid();
             await report(new(id, nameof(CheckToyAvailability), Result: null), ct);
+            
             var availability = catalog.CheckAvailability(toyId);
-            var message = availability is null
+            var message      = availability is null
                 ? "Giocattolo non trovato."
                 : $"{availability.Name}: {(availability.InStock ? "disponibile" : "non disponibile")}.";
+            
             await report(new(id, nameof(CheckToyAvailability), message), ct);
+            
             return availability;
         }
     }

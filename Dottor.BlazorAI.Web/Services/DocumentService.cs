@@ -15,7 +15,9 @@ namespace Dottor.BlazorAI.Web.Services;
 /// </remarks>
 public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
 {
-    /// <summary>Maximum accepted size of an uploaded PDF (10 MB).</summary>
+    /// <summary>
+    /// Maximum accepted size of an uploaded PDF (10 MB).
+    /// </summary>
     public const long MaxPdfSize = 10 * 1024 * 1024;
 
     /// <summary>
@@ -92,7 +94,9 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             .ToListAsync(ct);
     }
 
-    /// <summary>Marks the document as <see cref="DocumentStatus.Processing"/> and clears any previous error.</summary>
+    /// <summary>
+    /// Marks the document as <see cref="DocumentStatus.Processing"/> and clears any previous error.
+    /// </summary>
     public Task MarkProcessingAsync(Guid id, CancellationToken ct) =>
         UpdateAsync(id, document =>
         {
@@ -100,7 +104,9 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             document.ErrorMessage = null;
         }, ct);
 
-    /// <summary>Persists the text extracted from the PDF (result of the "ExtractText" pipeline step).</summary>
+    /// <summary>
+    /// Persists the text extracted from the PDF (result of the "ExtractText" pipeline step).
+    /// </summary>
     public Task SaveExtractedTextAsync(Guid id, string text, CancellationToken ct) =>
         UpdateAsync(id, document => document.ExtractedText = text, ct);
 
@@ -129,7 +135,9 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             document.AgentActivities = activities.ToArray();
         }, ct);
 
-    /// <summary>Persists the AI proposal before the workflow asks for human approval.</summary>
+    /// <summary>
+    /// Persists the AI proposal before the workflow asks for human approval.
+    /// </summary>
     public Task SaveImagePromptAsync(Guid id, string prompt, CancellationToken ct) =>
         UpdateAsync(id, document =>
         {
@@ -140,17 +148,21 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             document.ApprovedAt           = null;
         }, ct);
 
-    /// <summary>Persists the exact prompt approved by the user.</summary>
+    /// <summary>
+    /// Persists the exact prompt approved by the user.
+    /// </summary>
     public Task ApproveImagePromptAsync(Guid id, string prompt, CancellationToken ct) =>
         UpdateAsync(id, document =>
         {
             document.ApprovedImagePrompt = prompt;
             document.ApprovalStatus      = ApprovalStatus.Approved;
-            document.Status               = DocumentStatus.Approved;
-            document.ApprovedAt           = DateTimeOffset.UtcNow;
+            document.Status              = DocumentStatus.Approved;
+            document.ApprovedAt          = DateTimeOffset.UtcNow;
         }, ct);
 
-    /// <summary>Records a controlled rejection; no image will be generated.</summary>
+    /// <summary>
+    /// Records a controlled rejection; no image will be generated.
+    /// </summary>
     public Task RejectImagePromptAsync(Guid id, CancellationToken ct) =>
         UpdateAsync(id, document =>
         {
@@ -159,7 +171,9 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             document.Status              = DocumentStatus.Rejected;
         }, ct);
 
-    /// <summary>Persists the AI-generated image (result of the "Image" pipeline step).</summary>
+    /// <summary>
+    /// Persists the AI-generated image (result of the "Image" pipeline step).
+    /// </summary>
     public Task SaveImageAsync(Guid id, byte[] image, string contentType, CancellationToken ct) =>
         UpdateAsync(id, document =>
         {
@@ -167,11 +181,15 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             document.GeneratedImageContentType = contentType;
         }, ct);
 
-    /// <summary>Marks the document as <see cref="DocumentStatus.Completed"/> (final "Complete" pipeline step).</summary>
+    /// <summary>
+    /// Marks the document as <see cref="DocumentStatus.Completed"/> (final "Complete" pipeline step).
+    /// </summary>
     public Task MarkCompletedAsync(Guid id, CancellationToken ct) =>
         UpdateAsync(id, document => document.Status = DocumentStatus.Completed, ct);
 
-    /// <summary>Marks processing as cancelled without classifying it as a technical failure.</summary>
+    /// <summary>
+    /// Marks processing as cancelled without classifying it as a technical failure.
+    /// </summary>
     public Task MarkCancelledAsync(Guid id, CancellationToken ct = default) =>
         UpdateAsync(id, document =>
         {
@@ -179,7 +197,9 @@ public sealed class DocumentService(IDbContextFactory<AppDbContext> dbFactory)
             document.ErrorMessage = null;
         }, ct);
 
-    /// <summary>Marks the document as <see cref="DocumentStatus.Failed"/> and stores the error message.</summary>
+    /// <summary>
+    /// Marks the document as <see cref="DocumentStatus.Failed"/> and stores the error message.
+    /// </summary>
     public Task MarkFailedAsync(Guid id, string error, CancellationToken ct = default) =>
         UpdateAsync(id, document =>
         {

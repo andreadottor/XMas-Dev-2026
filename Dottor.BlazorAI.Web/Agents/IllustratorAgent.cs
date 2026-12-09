@@ -19,7 +19,8 @@ public sealed class IllustratorAgent(IChatClient chatClient)
     public async Task<string> CreatePromptAsync(LetterAnalysis analysis, CancellationToken ct)
     {
         var response = await _agent.RunAsync(JsonSerializer.Serialize(analysis), cancellationToken: ct);
-        var prompt = response.Text.Trim().Trim('"');
+        var prompt   = response.Text.Trim().Trim('"');
+
         return string.IsNullOrWhiteSpace(prompt)
             ? throw new InvalidOperationException("L'agente illustratore ha restituito un prompt vuoto.")
             : prompt;

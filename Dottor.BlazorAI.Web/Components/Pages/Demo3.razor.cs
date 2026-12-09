@@ -39,7 +39,7 @@ public partial class Demo3
         Reset();
         _cancellation = new CancellationTokenSource();
         _isProcessing = true;
-        _fileName = args.File.Name;
+        _fileName     = args.File.Name;
 
         try
         {
@@ -87,6 +87,7 @@ public partial class Demo3
         _category         = update.Category ?? _category;
         _imagePrompt      = update.ImagePrompt ?? _imagePrompt;
         _imageAvailable   |= update.ImageAvailable;
+
         if (update.Step == "Approval" || update.Status is PipelineUpdateStatus.Failed or PipelineUpdateStatus.Cancelled)
             _approvalPending = update.Status == PipelineUpdateStatus.WaitingForApproval;
         
@@ -103,7 +104,8 @@ public partial class Demo3
         if (_documentId is null || _approvalResponsePending) return;
 
         _approvalResponsePending = true;
-        _error = null;
+        _error                   = null;
+
         try
         {
             await Pipeline.RespondAsync(_documentId.Value, approved, prompt, _cancellation?.Token ?? default);
@@ -123,13 +125,13 @@ public partial class Demo3
         _cancellation?.Cancel();
         _cancellation?.Dispose();
         _updates.Clear();
-        _documentId = null;
-        _summary = null;
-        _category = null;
-        _imagePrompt = null;
-        _error = null;
-        _imageAvailable = false;
-        _approvalPending = false;
+        _documentId              = null;
+        _summary                 = null;
+        _category                = null;
+        _imagePrompt             = null;
+        _error                   = null;
+        _imageAvailable          = false;
+        _approvalPending         = false;
         _approvalResponsePending = false;
     }
 

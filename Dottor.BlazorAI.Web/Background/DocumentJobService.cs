@@ -11,8 +11,8 @@ namespace Dottor.BlazorAI.Web.Background;
 /// Data flow reference: injected in <b>Demo 4</b> (<c>/demo4</c>). The page calls <see cref="StartAsync"/>
 /// right after uploading the PDF and then consumes <see cref="WatchAsync"/> to render live progress.
 /// </remarks>
-public sealed class DocumentJobService(DocumentProcessingQueue queue, 
-                                       DocumentUpdateHub updates, 
+public sealed class DocumentJobService(DocumentProcessingQueue queue,
+                                       DocumentUpdateHub updates,
                                        DocumentPipelineService pipeline)
 {
     /// <summary>
@@ -28,12 +28,24 @@ public sealed class DocumentJobService(DocumentProcessingQueue queue,
         return jobId;
     }
 
-    /// <summary>Registers for updates before loading a fresh snapshot of the document.</summary>
-    public IAsyncEnumerable<PipelineUpdate> WatchAsync(
-        Guid documentId, Func<CancellationToken, Task<bool>> restoreSnapshot, CancellationToken ct)
-        => updates.SubscribeAsync(documentId, restoreSnapshot, ct);
+    /// <summary>
+    /// Registers for updates before loading a fresh snapshot of the document.
+    /// </summary>
+    public IAsyncEnumerable<PipelineUpdate> WatchAsync(Guid documentId,
+                                                       Func<CancellationToken, Task<bool>> restoreSnapshot,
+                                                       CancellationToken ct)
+    {
+        return updates.SubscribeAsync(documentId, restoreSnapshot, ct);
+    }
 
-    /// <summary>Forwards a human response to the same workflow run used by the background worker.</summary>
-    public Task RespondAsync(Guid documentId, bool approved, string? prompt, CancellationToken ct = default) 
-        => pipeline.RespondAsync(documentId, approved, prompt, ct);
+    /// <summary>
+    /// Forwards a human response to the same workflow run used by the background worker.
+    /// </summary>
+    public Task RespondAsync(Guid documentId,
+                             bool approved,
+                             string? prompt,
+                             CancellationToken ct = default)
+    {
+        return pipeline.RespondAsync(documentId, approved, prompt, ct);
+    }
 }

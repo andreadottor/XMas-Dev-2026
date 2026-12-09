@@ -10,11 +10,9 @@ public partial class Documents
     private string? _error;
     private bool _isLoading;
 
-    private int ProcessingCount => _documents.Count(x =>
-        x.Status is DocumentStatus.Uploaded or DocumentStatus.Processing or DocumentStatus.Approved);
+    private int ProcessingCount => _documents.Count(x => x.Status is DocumentStatus.Uploaded or DocumentStatus.Processing or DocumentStatus.Approved);
 
-    private int WaitingForApprovalCount => _documents.Count(x =>
-        x.Status == DocumentStatus.WaitingForApproval);
+    private int WaitingForApprovalCount => _documents.Count(x => x.Status == DocumentStatus.WaitingForApproval);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -44,38 +42,38 @@ public partial class Documents
 
     private static string StatusLabel(DocumentStatus status) => status switch
     {
-        DocumentStatus.Uploaded => "In coda",
-        DocumentStatus.Processing => "In elaborazione",
+        DocumentStatus.Uploaded           => "In coda",
+        DocumentStatus.Processing         => "In elaborazione",
         DocumentStatus.WaitingForApproval => "In attesa di approvazione",
-        DocumentStatus.Approved => "Approvato",
-        DocumentStatus.Completed => "Completato",
-        DocumentStatus.Failed => "Errore",
-        DocumentStatus.Rejected => "Rifiutato",
-        DocumentStatus.Cancelled => "Annullato",
-        _ => status.ToString()
+        DocumentStatus.Approved           => "Approvato",
+        DocumentStatus.Completed          => "Completato",
+        DocumentStatus.Failed             => "Errore",
+        DocumentStatus.Rejected           => "Rifiutato",
+        DocumentStatus.Cancelled          => "Annullato",
+        _                                 => status.ToString()
     };
 
     private static StatusTone ToneOf(DocumentStatus status) => status switch
     {
         DocumentStatus.Uploaded or DocumentStatus.Processing or DocumentStatus.Approved => StatusTone.Active,
         DocumentStatus.WaitingForApproval => StatusTone.Warning,
-        DocumentStatus.Completed => StatusTone.Success,
-        _ => StatusTone.Danger
+        DocumentStatus.Completed          => StatusTone.Success,
+        _                                 => StatusTone.Danger
     };
 
     private static string ApprovalLabel(ApprovalStatus status) => status switch
     {
-        ApprovalStatus.Pending => "In attesa",
+        ApprovalStatus.Pending  => "In attesa",
         ApprovalStatus.Approved => "Approvato",
         ApprovalStatus.Rejected => "Rifiutato",
-        _ => status.ToString()
+        _                       => status.ToString()
     };
 
     private static StatusTone ApprovalTone(ApprovalStatus status) => status switch
     {
-        ApprovalStatus.Pending => StatusTone.Warning,
+        ApprovalStatus.Pending  => StatusTone.Warning,
         ApprovalStatus.Approved => StatusTone.Success,
-        _ => StatusTone.Danger
+        _                       => StatusTone.Danger
     };
 
     private static string FormatDate(DateTimeOffset value) =>

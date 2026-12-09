@@ -74,13 +74,15 @@ public partial class Demo4
     {
         Reset();
         _isStarting = true;
-        _fileName = args.File.Name;
+        _fileName   = args.File.Name;
 
         try
         {
             await using var stream = args.File.OpenReadStream(DocumentService.MaxPdfSize);
+            
             _documentId = await Documents.SaveUploadAsync(args.File.Name, args.File.ContentType, stream);
-            _jobId = await Jobs.StartAsync(_documentId.Value);
+            _jobId      = await Jobs.StartAsync(_documentId.Value);
+
             Navigation.NavigateTo($"/documents/{_documentId}", replace: true);
         }
         catch (Exception ex)
@@ -100,8 +102,10 @@ public partial class Demo4
     private void StartWatching(Guid id)
     {
         _watchCancellation = new CancellationTokenSource();
-        _isListening = true;
+        _isListening       = true;
+
         _ = WatchAsync(id, _watchCancellation.Token);
+        
         StateHasChanged();
     }
 
@@ -160,15 +164,15 @@ public partial class Demo4
     private void RestoreFromDatabase(Document document)
     {
         _updates.Clear();
-        _documentId = document.Id;
-        _fileName = document.FileName;
+        _documentId       = document.Id;
+        _fileName         = document.FileName;
         _persistentStatus = document.Status;
-        _summary = document.Summary;
-        _category = document.Category;
-        _imagePrompt = document.ApprovedImagePrompt ?? document.GeneratedImagePrompt;
-        _imageAvailable = document.GeneratedImage is not null;
-        _approvalPending = document.Status == DocumentStatus.WaitingForApproval;
-        _error = document.ErrorMessage;
+        _summary          = document.Summary;
+        _category         = document.Category;
+        _imagePrompt      = document.ApprovedImagePrompt ?? document.GeneratedImagePrompt;
+        _imageAvailable   = document.GeneratedImage is not null;
+        _approvalPending  = document.Status == DocumentStatus.WaitingForApproval;
+        _error            = document.ErrorMessage;
 
         AddRestored("Upload", PipelineUpdateStatus.Completed, "PDF salvato nel database");
 
@@ -211,15 +215,16 @@ public partial class Demo4
         StateHasChanged();
     }
 
-    private void AddRestored(
-        string step,
-        PipelineUpdateStatus status,
-        string? message = null,
-        string? summary = null,
-        string? category = null,
-        bool imageAvailable = false,
-        string? imagePrompt = null) =>
+    private void AddRestored(string step,
+                             PipelineUpdateStatus status,
+                             string? message = null,
+                             string? summary = null,
+                             string? category = null,
+                             bool imageAvailable = false,
+                             string? imagePrompt = null)
+    {
         _updates.Add(new(step, status, message, summary, category, imageAvailable, imagePrompt));
+    }
 
     private void Apply(PipelineUpdate update)
     {
@@ -279,19 +284,19 @@ public partial class Demo4
     {
         StopWatching();
         _updates.Clear();
-        _loadedId = null;
-        _documentId = null;
-        _jobId = null;
-        _fileName = null;
-        _summary = null;
-        _category = null;
-        _imagePrompt = null;
-        _error = null;
-        _persistentStatus = null;
-        _imageAvailable = false;
-        _approvalPending = false;
+        _loadedId                = null;
+        _documentId              = null;
+        _jobId                   = null;
+        _fileName                = null;
+        _summary                 = null;
+        _category                = null;
+        _imagePrompt             = null;
+        _error                   = null;
+        _persistentStatus        = null;
+        _imageAvailable          = false;
+        _approvalPending         = false;
         _approvalResponsePending = false;
-        _subscribeAfterRender = false;
+        _subscribeAfterRender    = false;
     }
 
     private void StopWatching()
@@ -299,7 +304,7 @@ public partial class Demo4
         _watchCancellation?.Cancel();
         _watchCancellation?.Dispose();
         _watchCancellation = null;
-        _isListening = false;
+        _isListening       = false;
     }
 
     private static bool IsActiveStatus(DocumentStatus? status) =>
@@ -308,14 +313,14 @@ public partial class Demo4
 
     private static string? StatusName(DocumentStatus? status) => status switch
     {
-        DocumentStatus.Uploaded => "In coda",
-        DocumentStatus.Processing => "In elaborazione",
+        DocumentStatus.Uploaded           => "In coda",
+        DocumentStatus.Processing         => "In elaborazione",
         DocumentStatus.WaitingForApproval => "In attesa di approvazione",
-        DocumentStatus.Approved => "Approvato",
-        DocumentStatus.Completed => "Completato",
-        DocumentStatus.Rejected => "Rifiutato",
-        DocumentStatus.Cancelled => "Annullato",
-        DocumentStatus.Failed => "Errore",
+        DocumentStatus.Approved           => "Approvato",
+        DocumentStatus.Completed          => "Completato",
+        DocumentStatus.Rejected           => "Rifiutato",
+        DocumentStatus.Cancelled          => "Annullato",
+        DocumentStatus.Failed             => "Errore",
         _ => null
     };
 

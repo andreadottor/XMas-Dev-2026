@@ -1,4 +1,3 @@
-using Dottor.BlazorAI.Web;
 using Dottor.BlazorAI.Web.Agents;
 using Dottor.BlazorAI.Web.Background;
 using Dottor.BlazorAI.Web.Components;
@@ -17,7 +16,7 @@ builder.AddServiceDefaults();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+                .AddInteractiveServerComponents();
 
 builder.Services.AddOutputCache();
 
@@ -25,9 +24,10 @@ builder.Services.AddPooledDbContextFactory<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Demo")));
 
 var configuredApiKey = builder.Configuration["AI:OpenAI:ApiKey"];
-var apiKey = string.IsNullOrWhiteSpace(configuredApiKey) ? "not-configured" : configuredApiKey;
-var model = builder.Configuration["AI:OpenAI:Model"] ?? "gpt-5.6-sol";
-var endpoint = builder.Configuration["AI:OpenAI:Endpoint"] ?? "https://sample.services.ai.azure.com/openai/v1";
+var apiKey           = string.IsNullOrWhiteSpace(configuredApiKey) ? "not-configured" : configuredApiKey;
+var model            = builder.Configuration["AI:OpenAI:Model"] ?? "gpt-5.6-sol";
+var endpoint         = builder.Configuration["AI:OpenAI:Endpoint"] ?? "https://sample.services.ai.azure.com/openai/v1";
+
 var openAI = new OpenAIClient(
     new ApiKeyCredential(apiKey),
     new OpenAIClientOptions { Endpoint = new Uri(endpoint) });

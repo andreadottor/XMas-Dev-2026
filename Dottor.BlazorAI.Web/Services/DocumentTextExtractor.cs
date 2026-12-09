@@ -22,7 +22,7 @@ public sealed class DocumentTextExtractor
     public string Extract(byte[] pdfContent)
     {
         using var pdf = PdfDocument.Open(pdfContent);
-        var text = new StringBuilder();
+        var text      = new StringBuilder();
 
         foreach (var page in pdf.GetPages())
         {
