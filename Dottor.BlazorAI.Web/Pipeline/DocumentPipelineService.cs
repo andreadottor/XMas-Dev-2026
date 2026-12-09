@@ -21,8 +21,8 @@ public sealed class DocumentPipelineService(
     {
         // Tool activity and workflow lifecycle updates share the same live stream.
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var updates = Channel.CreateUnbounded<PipelineUpdate>();
-        var producer = ProduceUpdatesAsync(documentId, updates.Writer, lifetime.Token);
+        var updates        = Channel.CreateUnbounded<PipelineUpdate>();
+        var producer       = ProduceUpdatesAsync(documentId, updates.Writer, lifetime.Token);
         try
         {
             await foreach (var update in updates.Reader.ReadAllAsync())
@@ -68,8 +68,8 @@ public sealed class DocumentPipelineService(
         await documents.MarkProcessingAsync(documentId, ct);
         yield return new("Upload", PipelineUpdateStatus.Completed, "PDF salvato nel database");
 
-        var workflow = BuildWorkflow(report);
-        await using var run = await InProcessExecution.RunStreamingAsync(workflow, new PipelineState(documentId), cancellationToken: ct);
+        var workflow           = BuildWorkflow(report);
+        await using var run    = await InProcessExecution.RunStreamingAsync(workflow, new PipelineState(documentId), cancellationToken: ct);
         await using var events = run.WatchStreamAsync(ct).GetAsyncEnumerator(ct);
         var failureReported = false;
 
@@ -78,8 +78,8 @@ public sealed class DocumentPipelineService(
             while (true)
             {
                 WorkflowEvent? workflowEvent = null;
-                Exception? moveError = null;
-                var hasEvent = false;
+                Exception? moveError         = null;
+                var hasEvent                 = false;
 
                 try
                 {
@@ -122,8 +122,7 @@ public sealed class DocumentPipelineService(
                 }
 
                 // 3. Richiesta di approvazione (human-in-the-loop)
-                if (workflowEvent is RequestInfoEvent requestEvent &&
-                    requestEvent.Request.TryGetDataAs<ImageApprovalRequest>(out var request))
+                if (workflowEvent is RequestInfoEvent requestEvent && requestEvent.Request.TryGetDataAs<ImageApprovalRequest>(out var request))
                 {
                     if (!_pendingApprovals.TryAdd(documentId, new(run, requestEvent.Request)))
                     {
@@ -196,9 +195,8 @@ public sealed class DocumentPipelineService(
 
     private Workflow BuildWorkflow(Func<AgentActivity, CancellationToken, Task> report)
     {
-        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> extract       = ExtractTextAsync;
-        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> analyze =
-            (state, ct) => AnalyzeLetterAsync(state, report, ct);
+        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> extract        = ExtractTextAsync;
+        Func<PipelineState, CancellationToken, ValueTask<PipelineState>> analyze        = (state, ct) => AnalyzeLetterAsync(state, report, ct);
         Func<PipelineState, CancellationToken, ValueTask<ImageApprovalRequest>> createPrompt   = GenerateImagePromptAsync;
         Func<ImageApprovalDecision, CancellationToken, ValueTask<PipelineState>> applyApproval = ApplyApprovalAsync;
         Func<PipelineState, CancellationToken, ValueTask<PipelineState>> generateImage = GenerateImageAsync;
@@ -240,10 +238,9 @@ public sealed class DocumentPipelineService(
         });
     }
 
-    private async ValueTask<PipelineState> AnalyzeLetterAsync(
-        PipelineState state,
-        Func<AgentActivity, CancellationToken, Task> report,
-        CancellationToken ct)
+    private async ValueTask<PipelineState> AnalyzeLetterAsync(PipelineState state,
+                                                              Func<AgentActivity, CancellationToken, Task> report,
+                                                              CancellationToken ct)
     {
         return await RunStepAsync("LetterAnalysis", state.DocumentId, async () =>
         {
@@ -348,11 +345,11 @@ public sealed class DocumentPipelineService(
             return null;
         }
 
-        var state = data as PipelineState;
+        var state   = data as PipelineState;
         var request = data as ImageApprovalRequest;
-        var status = (step is "Approval" or "Rejected") && state?.IsApproved == false
-            ? PipelineUpdateStatus.Rejected
-            : PipelineUpdateStatus.Completed;
+        var status  = (step is "Approval" or "Rejected") && state?.IsApproved == false
+                        ? PipelineUpdateStatus.Rejected
+                        : PipelineUpdateStatus.Completed;
 
         return new(
             step,
@@ -367,14 +364,14 @@ public sealed class DocumentPipelineService(
 
     private static string DisplayName(string step) => step switch
     {
-        "ExtractText"   => "Testo estratto",
+        "ExtractText"    => "Testo estratto",
         "LetterAnalysis" => "Smistamento completato",
-        "ImagePrompt"   => "Prompt immagine generato",
-        "Approval"      => "Approvazione ricevuta",
-        "Image"         => "Immagine generata",
-        "Rejected"      => "Generazione immagine rifiutata",
-        "Complete"      => "Elaborazione completata",
-        _ => step
+        "ImagePrompt"    => "Prompt immagine generato",
+        "Approval"       => "Approvazione ricevuta",
+        "Image"          => "Immagine generata",
+        "Rejected"       => "Generazione immagine rifiutata",
+        "Complete"       => "Elaborazione completata",
+        _                => step
     };
 
     private static string ErrorMessage(object? error) 
